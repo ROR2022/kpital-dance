@@ -84,15 +84,15 @@ export const categories: Category[] = [
     ],
     packages: [
       {
-        id: 'esencial',
-        name: 'Esencial',
+        id: 'basico',
+        name: 'Básico',
         price: '$18,500 MXN',
         description: 'Un vals sencillo y elegante.',
         features: ['Coreografía de vals', '6 ensayos presenciales', 'Video del ensayo final'],
       },
       {
-        id: 'radiante',
-        name: 'Radiante',
+        id: 'plata',
+        name: 'Plata',
         price: '$32,000 MXN',
         description: 'Vals y entrada coreografiados.',
         features: [
@@ -104,8 +104,8 @@ export const categories: Category[] = [
         highlighted: true,
       },
       {
-        id: 'majestuoso',
-        name: 'Majestuoso',
+        id: 'vip',
+        name: 'VIP',
         price: '$54,000 MXN',
         description: 'Montaje completo para toda la fiesta.',
         features: [
@@ -138,15 +138,15 @@ export const categories: Category[] = [
     ],
     packages: [
       {
-        id: 'primer-baile',
-        name: 'Primer baile',
+        id: 'basico',
+        name: 'Básico',
         price: '$14,000 MXN',
         description: 'Una coreografía romántica para los novios.',
         features: ['Coreografía del primer baile', '4 ensayos en pareja', 'Video del ensayo final'],
       },
       {
-        id: 'romantico',
-        name: 'Romántico',
+        id: 'plata',
+        name: 'Plata',
         price: '$26,000 MXN',
         description: 'Primer baile y un baile sorpresa con sus invitados.',
         features: [
@@ -158,8 +158,8 @@ export const categories: Category[] = [
         highlighted: true,
       },
       {
-        id: 'inolvidable',
-        name: 'Inolvidable',
+        id: 'vip',
+        name: 'VIP',
         price: '$45,000 MXN',
         description: 'Montaje completo para toda la recepción.',
         features: [
@@ -213,8 +213,8 @@ export const categories: Category[] = [
         highlighted: true,
       },
       {
-        id: 'oro',
-        name: 'Oro',
+        id: 'vip',
+        name: 'VIP',
         price: '$9,000 MXN por grupo',
         description: 'Montaje completo con dirección en la ceremonia.',
         features: [

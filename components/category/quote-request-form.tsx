@@ -23,6 +23,8 @@ function buildQuoteSchema(isGroupQuote: boolean) {
       message: z.string().trim().max(500, 'Máximo 500 caracteres.'),
       schoolName: z.string().trim(),
       studentCount: z.string().trim(),
+      schoolLevel: z.string().trim(),
+      groupName: z.string().trim(),
     })
     .superRefine((values, context) => {
       if (!isGroupQuote) return
@@ -43,6 +45,22 @@ function buildQuoteSchema(isGroupQuote: boolean) {
           message: 'Indica un número de alumnos entre 1 y 500.',
         })
       }
+
+      if (values.schoolLevel.length < 1) {
+        context.addIssue({
+          code: 'custom',
+          path: ['schoolLevel'],
+          message: 'Selecciona el nivel escolar.',
+        })
+      }
+
+      if (values.groupName.length < 1) {
+        context.addIssue({
+          code: 'custom',
+          path: ['groupName'],
+          message: 'Indica el grupo (por ejemplo, 3° A).',
+        })
+      }
     })
 }
 
@@ -61,6 +79,8 @@ const emptyValues: QuoteFormValues = {
   message: '',
   schoolName: '',
   studentCount: '',
+  schoolLevel: '',
+  groupName: '',
 }
 
 const selectClassName =
@@ -214,6 +234,44 @@ export function QuoteRequestForm({
               {...register('studentCount')}
             />
             <FieldError id="quote-students-error" message={errors.studentCount?.message} />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="quote-school-level">Nivel escolar</Label>
+            <select
+              id="quote-school-level"
+              defaultValue=""
+              aria-invalid={errors.schoolLevel ? true : undefined}
+              aria-describedby={errors.schoolLevel ? 'quote-school-level-error' : undefined}
+              className={selectClassName}
+              {...register('schoolLevel')}
+            >
+              <option value="" disabled className="bg-background">
+                Selecciona un nivel
+              </option>
+              <option value="preescolar" className="bg-background">
+                Preescolar
+              </option>
+              <option value="primaria" className="bg-background">
+                Primaria
+              </option>
+              <option value="secundaria" className="bg-background">
+                Secundaria
+              </option>
+            </select>
+            <FieldError id="quote-school-level-error" message={errors.schoolLevel?.message} />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="quote-group-name">Grupo</Label>
+            <Input
+              id="quote-group-name"
+              placeholder="Ej. 3° A"
+              aria-invalid={errors.groupName ? true : undefined}
+              aria-describedby={errors.groupName ? 'quote-group-name-error' : undefined}
+              {...register('groupName')}
+            />
+            <FieldError id="quote-group-name-error" message={errors.groupName?.message} />
           </div>
         </>
       )}
