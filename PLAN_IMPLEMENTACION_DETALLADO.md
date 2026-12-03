@@ -451,7 +451,7 @@ alter view public.client_event_summary set (security_invoker = true);
   create policy "client_read_own_contract_storage" on storage.objects for select using (
     bucket_id = 'contracts' and
     (storage.foldername(name))[1] in (
-      select client_event_id::text from public.client_events where client_id = auth.uid()));
+      select id::text from public.client_events where client_id = auth.uid()));
   ```
   (Convención de path: `contracts/<client_event_id>/<archivo>.pdf`.)
 
@@ -503,12 +503,12 @@ export async function createClient() {
 }
 ```
 
-`middleware.ts` (raíz del repo)
+`proxy.ts` (raíz del repo — convención de Next.js 16, reemplaza a `middleware.ts`)
 ```ts
 import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -887,7 +887,7 @@ app/instructor/
 ## Checklist global de archivos nuevos (referencia rápida)
 
 ```
-middleware.ts
+proxy.ts
 lib/supabase/client.ts
 lib/supabase/server.ts
 lib/cloudinary.ts
