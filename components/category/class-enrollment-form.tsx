@@ -9,7 +9,7 @@ import { FieldError } from '@/components/forms/field-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { Discipline } from '@/lib/mock-data'
+import { createClient } from '@/lib/supabase/client'
 import { phoneSchema } from '@/lib/validation'
 
 const enrollmentSchema = z.object({
@@ -22,12 +22,18 @@ type EnrollmentValues = z.infer<typeof enrollmentSchema>
 
 const emptyValues: EnrollmentValues = { name: '', phone: '', discipline: '' }
 
+interface DisciplineOption {
+  id: string
+  name: string
+}
+
 interface ClassEnrollmentFormProps {
-  disciplines: Discipline[]
+  disciplines: DisciplineOption[]
 }
 
 export function ClassEnrollmentForm({ disciplines }: ClassEnrollmentFormProps) {
   const [isEnrolled, setIsEnrolled] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -39,9 +45,20 @@ export function ClassEnrollmentForm({ disciplines }: ClassEnrollmentFormProps) {
     mode: 'onTouched',
   })
 
-  async function onSubmit() {
-    // Placeholder until an enrollment endpoint exists: the submitted values are not sent anywhere yet.
-    await new Promise((resolve) => setTimeout(resolve, 600))
+  async function onSubmit(values: EnrollmentValues) {
+    setSubmitError(null)
+    const supabase = createClient()
+    const { error } = await supabase.from('class_enrollment_requests').insert({
+      full_name: values.name,
+      phone: values.phone,
+      discipline_id: values.discipline,
+    })
+
+    if (error) {
+      setSubmitError('No pudimos enviar tu inscripción. Inténtalo de nuevo en unos minutos.')
+      return
+    }
+
     setIsEnrolled(true)
     reset(emptyValues)
   }
@@ -61,6 +78,11 @@ export function ClassEnrollmentForm({ disciplines }: ClassEnrollmentFormProps) {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-5">
+      {submitError && (
+        <p role="alert" className="text-sm text-destructive">
+          {submitError}
+        </p>
+      )}
       <div className="grid gap-2">
         <Label htmlFor="enroll-name">Nombre completo</Label>
         <Input

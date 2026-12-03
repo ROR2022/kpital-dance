@@ -11,12 +11,40 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { classSchedule, disciplines } from '@/lib/mock-data'
 import { ClassEnrollmentForm } from './class-enrollment-form'
 
-const disciplinesById = new Map(disciplines.map((discipline) => [discipline.id, discipline]))
+const WEEKDAY_LABELS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 
-export function ClassesSection() {
+const fallbackImageByName: Record<string, string> = {
+  salsa: '/images/disc-salsa.png',
+  bachata: '/images/disc-bachata.png',
+  'ritmos latinos': '/images/disc-ritmos.png',
+  vals: '/images/disc-vals.png',
+}
+
+interface DisciplineItem {
+  id: string
+  name: string
+  description: string | null
+}
+
+interface ScheduleItem {
+  id: string
+  weekday: number
+  start_time: string
+  end_time: string
+  discipline_id: string | null
+  venues: { name: string } | null
+}
+
+interface ClassesSectionProps {
+  disciplines: DisciplineItem[]
+  schedule: ScheduleItem[]
+}
+
+export function ClassesSection({ disciplines, schedule }: ClassesSectionProps) {
+  const disciplinesById = new Map(disciplines.map((discipline) => [discipline.id, discipline]))
+
   return (
     <>
       <section aria-labelledby="disciplinas-title" className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
@@ -32,7 +60,7 @@ export function ClassesSection() {
               <article className="flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card">
                 <div className="relative aspect-4/3 overflow-hidden">
                   <Image
-                    src={discipline.image}
+                    src={fallbackImageByName[discipline.name.toLowerCase()] ?? '/images/disc-salsa.png'}
                     alt=""
                     fill
                     sizes="(min-width: 1280px) 300px, (min-width: 640px) 50vw, 100vw"
@@ -43,9 +71,6 @@ export function ClassesSection() {
                   <h3 className="font-serif text-2xl">{discipline.name}</h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {discipline.description}
-                  </p>
-                  <p className="mt-auto pt-3 text-xs tracking-widest text-primary uppercase">
-                    Nivel: {discipline.level}
                   </p>
                 </div>
               </article>
@@ -89,18 +114,20 @@ export function ClassesSection() {
                   <th scope="col" className="px-6 py-4 font-medium">Día</th>
                   <th scope="col" className="px-6 py-4 font-medium">Hora</th>
                   <th scope="col" className="px-6 py-4 font-medium">Disciplina</th>
-                  <th scope="col" className="px-6 py-4 font-medium">Nivel</th>
                   <th scope="col" className="px-6 py-4 font-medium">Sede</th>
                 </tr>
               </thead>
               <tbody>
-                {classSchedule.map((session) => (
+                {schedule.map((session) => (
                   <tr key={session.id} className="border-b border-border last:border-b-0">
-                    <td className="px-6 py-4 font-medium">{session.day}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{session.time}</td>
-                    <td className="px-6 py-4">{disciplinesById.get(session.disciplineId)?.name}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{session.level}</td>
-                    <td className="px-6 py-4 text-muted-foreground">{session.location}</td>
+                    <td className="px-6 py-4 font-medium">{WEEKDAY_LABELS[session.weekday]}</td>
+                    <td className="px-6 py-4 text-muted-foreground">
+                      {session.start_time.slice(0, 5)} – {session.end_time.slice(0, 5)}
+                    </td>
+                    <td className="px-6 py-4">
+                      {session.discipline_id ? disciplinesById.get(session.discipline_id)?.name : ''}
+                    </td>
+                    <td className="px-6 py-4 text-muted-foreground">{session.venues?.name}</td>
                   </tr>
                 ))}
               </tbody>

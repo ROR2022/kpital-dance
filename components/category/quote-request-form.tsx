@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { type ServicePackage, UNDECIDED_PACKAGE_ID } from '@/lib/mock-data'
+import { createClient } from '@/lib/supabase/client'
 import { phoneSchema } from '@/lib/validation'
 
 function buildQuoteSchema(isGroupQuote: boolean) {
@@ -91,6 +92,7 @@ interface QuoteRequestFormProps {
   selectedPackageId: string
   onPackageChange: (packageId: string) => void
   isGroupQuote: boolean
+  category: string
 }
 
 export function QuoteRequestForm({
@@ -98,8 +100,10 @@ export function QuoteRequestForm({
   selectedPackageId,
   onPackageChange,
   isGroupQuote,
+  category,
 }: QuoteRequestFormProps) {
   const [isSent, setIsSent] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -111,9 +115,28 @@ export function QuoteRequestForm({
     mode: 'onTouched',
   })
 
-  async function onSubmit() {
-    // Placeholder until a quote endpoint exists: the submitted values are not sent anywhere yet.
-    await new Promise((resolve) => setTimeout(resolve, 600))
+  async function onSubmit(values: QuoteFormValues) {
+    setSubmitError(null)
+    const supabase = createClient()
+    const { error } = await supabase.from('quote_requests').insert({
+      category,
+      full_name: values.name,
+      phone: values.phone,
+      email: values.email || null,
+      tentative_date: values.eventDate || null,
+      package_of_interest: selectedPackageId === UNDECIDED_PACKAGE_ID ? null : selectedPackageId,
+      message: values.message || null,
+      school_name: isGroupQuote ? values.schoolName : null,
+      school_level: isGroupQuote ? values.schoolLevel : null,
+      group_name: isGroupQuote ? values.groupName : null,
+      student_count: isGroupQuote ? Number(values.studentCount) : null,
+    })
+
+    if (error) {
+      setSubmitError('No pudimos enviar tu solicitud. Inténtalo de nuevo en unos minutos.')
+      return
+    }
+
     setIsSent(true)
     reset(emptyValues)
   }
@@ -146,6 +169,12 @@ export function QuoteRequestForm({
       noValidate
       className="grid gap-6 rounded-lg border border-border bg-background p-6 sm:grid-cols-2 sm:p-8"
     >
+      {submitError && (
+        <p role="alert" className="text-sm text-destructive sm:col-span-2">
+          {submitError}
+        </p>
+      )}
+
       <div className="grid gap-2 sm:col-span-2">
         <Label htmlFor="quote-name">Nombre completo</Label>
         <Input

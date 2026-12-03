@@ -1,7 +1,25 @@
 import { SectionHeading } from '@/components/layout/section-heading'
-import { testimonials } from '@/lib/mock-data'
+import { createClient } from '@/lib/supabase/server'
 
-export function Testimonials() {
+function initialsFrom(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('')
+}
+
+export async function Testimonials() {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from('testimonials')
+    .select('id, author_name, event_category, quote')
+    .eq('is_published', true)
+    .order('created_at', { ascending: false })
+
+  const testimonials = data ?? []
+
   return (
     <section aria-labelledby="testimonios-title" className="mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
       <SectionHeading
@@ -21,11 +39,11 @@ export function Testimonials() {
                   aria-hidden="true"
                   className="grid size-11 shrink-0 place-items-center rounded-full border border-primary font-serif text-sm text-primary"
                 >
-                  {testimonial.initials}
+                  {initialsFrom(testimonial.author_name)}
                 </span>
                 <span className="text-sm">
-                  <span className="block font-medium text-foreground">{testimonial.name}</span>
-                  <span className="block text-muted-foreground">{testimonial.context}</span>
+                  <span className="block font-medium text-foreground">{testimonial.author_name}</span>
+                  <span className="block text-muted-foreground">{testimonial.event_category}</span>
                 </span>
               </figcaption>
             </figure>

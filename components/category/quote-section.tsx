@@ -11,9 +11,10 @@ interface QuoteSectionProps {
   includes: string[]
   packages: ServicePackage[]
   isGroupQuote: boolean
+  category: string
 }
 
-export function QuoteSection({ includes, packages, isGroupQuote }: QuoteSectionProps) {
+export function QuoteSection({ includes, packages, isGroupQuote, category }: QuoteSectionProps) {
   const [selectedPackageId, setSelectedPackageId] = useState(UNDECIDED_PACKAGE_ID)
 
   return (
@@ -75,6 +76,7 @@ export function QuoteSection({ includes, packages, isGroupQuote }: QuoteSectionP
             selectedPackageId={selectedPackageId}
             onPackageChange={setSelectedPackageId}
             isGroupQuote={isGroupQuote}
+            category={category}
           />
         </div>
       </section>
