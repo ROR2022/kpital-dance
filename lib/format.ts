@@ -111,3 +111,42 @@ export function whatsappLink(phone: string, message?: string) {
   const text = message ? `?text=${encodeURIComponent(message)}` : ''
   return `https://wa.me/${digits}${text}`
 }
+
+const weekdayTimeFormatter = new Intl.DateTimeFormat('es-MX', {
+  timeZone: BUSINESS_TIME_ZONE,
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
+
+/** "Sábado 19 dic · 4:00 p.m." — para el próximo ensayo en el portal. */
+export function formatWeekdayTime(value: string | null | undefined) {
+  if (!value) return '—'
+  const parts = weekdayTimeFormatter.formatToParts(new Date(value))
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  const weekday = get('weekday')
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${get('day')} ${get('month')} · ${get('hour')}:${get('minute')} ${get('dayPeriod')}`
+}
+
+const longDateFormatter = new Intl.DateTimeFormat('es-MX', {
+  timeZone: 'UTC', // columnas `date`
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** "20 de marzo de 2027" para columnas `date`. */
+export function formatLongDate(value: string | null | undefined) {
+  return value ? longDateFormatter.format(new Date(`${value.slice(0, 10)}T00:00:00Z`)) : '—'
+}
+
+/** Días naturales que faltan (en hora de CDMX) para una fecha `date`; negativo si ya pasó. */
+export function daysUntil(value: string | null | undefined) {
+  if (!value) return null
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE }).format(new Date())
+  const ms = Date.parse(`${value.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)
+  return Math.round(ms / 86_400_000)
+}

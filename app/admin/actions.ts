@@ -5,7 +5,6 @@ import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
 import { getEntity } from '@/lib/admin/entities'
 import { describeDbError, type FormState, parseEntityForm } from '@/lib/admin/form-parse'
-import { createClient } from '@/lib/supabase/server'
 
 // Las tablas de entidades se eligen en runtime desde el registro, así que el cliente tipado
 // no puede inferir la fila exacta; se valida con parseEntityForm y RLS hace el resto.
@@ -49,10 +48,4 @@ export async function deleteEntity(slug: string, id: string): Promise<FormState>
   revalidatePath(`/admin/${slug}`)
   revalidatePath('/', 'layout')
   redirect(`/admin/${slug}`)
-}
-
-export async function signOut() {
-  const supabase = await createClient()
-  await supabase.auth.signOut()
-  redirect('/login')
 }

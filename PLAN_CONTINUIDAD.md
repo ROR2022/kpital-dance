@@ -18,9 +18,9 @@ sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 | 1 — Supabase: esquema, RLS, Storage | ✅ Completa | `b731808` |
 | 2 — Autenticación y roles | ✅ Completa | `3fee54a` |
 | 3 — Sitio público con datos reales | ✅ Completa | `12ccda1` |
-| 4 — Panel de administración | ✅ Completa, **pendiente de commit** | — |
-| 5 — Portal de cliente con Realtime | ⏳ Siguiente | — |
-| 6 — Área de instructor | ⏳ Pendiente | — |
+| 4 — Panel de administración | ✅ Completa | `56ab690` (+ logo/login `7f7925d`) |
+| 5 — Portal de cliente con Realtime | ✅ Completa, **pendiente de commit** | — |
+| 6 — Área de instructor | ⏳ Siguiente | — |
 | 7 — Endurecimiento y despliegue | ⏳ Pendiente | — |
 
 **Verificación de la Fase 4:** prueba E2E en navegador (32/32): alta de cliente + evento con
@@ -28,7 +28,14 @@ paquete, 3 ensayos, completar 1 (progreso 1/3), pago de $10,000 (saldo $22,000),
 contrato PDF en Storage, ajustes y borrado en cascada. RLS probado con la sesión del cliente: solo
 ve su evento, no lee cotizaciones ni perfiles ajenos y no puede registrar pagos.
 
-**Además de la Fase 4 (también pendiente de commit):**
+**Verificación de la Fase 5:** prueba E2E en navegador (17/17) con dos sesiones simultáneas:
+el cliente entra directo a su único evento y ve fecha, paquete, progreso, pagos/saldo y próximo
+ensayo en hora de CDMX; el admin marca un ensayo como completado y el portal pasa a 25 % (1 de 4)
+en ~3 s **sin recargar**; registra un pago y el saldo baja de $24,000 a $20,000 también en vivo.
+El contrato se abre con una URL firmada de 60 s generada al hacer clic; un evento ajeno da 404 y
+su contrato no se entrega; cliente en `/admin` y admin en `/portal` → `/login`.
+
+**Además de la Fase 4 (en `7f7925d`):**
 - Logo oficial unificado (`logoKpital01.jpeg` → `public/brand/`): header, footer, hero, login y
   admin usan `Monogram`/`Wordmark`; favicon, ícono iOS, manifest Android y vista previa para
   WhatsApp/Facebook (`app/favicon.ico`, `icon.png`, `apple-icon.png`, `manifest.ts`,
@@ -57,8 +64,13 @@ ve su evento, no lee cotizaciones ni perfiles ajenos y no puede registrar pagos.
 - Al desplegar: `NEXT_PUBLIC_SITE_URL` con el dominio real (vista previa de WhatsApp y mensaje
   de acceso al cliente).
 
-**Hoy un cliente o instructor que inicia sesión cae en 404** (`/portal` y `/instructor` son las
-Fases 5 y 6); el admin ya funciona completo.
+- **Realtime del portal** (migración 0011): `client_events`, `rehearsals`, `payments`,
+  `contracts`, `music_selections` y `rehearsal_videos` están en la publicación
+  `supabase_realtime`. RLS filtra los eventos y el portal hace `router.refresh()` al recibir uno,
+  así todo se recalcula en el servidor. También se refresca al volver a la pestaña.
+
+**Hoy un instructor que inicia sesión cae en 404** (`/instructor` es la Fase 6); admin y portal
+de cliente ya funcionan completos.
 
 ---
 
@@ -171,11 +183,11 @@ fila nueva en `quote_requests`.
 
 **Objetivo:** el dashboard "Mi evento" del mockup `propuesta01.jpeg`, funcional y en vivo.
 
-- [ ] `/portal`: si el cliente tiene más de un `client_event`, selector; si tiene uno, directo.
-- [ ] `/portal/[clientEventId]`: tarjeta con foto, fecha, paquete, progreso de ensayos (barra +
+- [x] `/portal`: si el cliente tiene más de un `client_event`, selector; si tiene uno, directo.
+- [x] `/portal/[clientEventId]`: tarjeta con foto, fecha, paquete, progreso de ensayos (barra +
       fracción desde `client_event_summary`), pagos/saldo, próximo ensayo, y accesos a videos,
       música, contrato (URL firmada de Supabase Storage) y contacto (WhatsApp).
-- [ ] Suscripción Supabase Realtime a `rehearsals`/`payments` filtrada por `client_event_id`
+- [x] Suscripción Supabase Realtime a `rehearsals`/`payments` filtrada por `client_event_id`
       para actualizar progreso y saldo sin recargar.
 
 **Hecho cuando:** si el admin marca un ensayo como "completado" en `/admin`, el dashboard del

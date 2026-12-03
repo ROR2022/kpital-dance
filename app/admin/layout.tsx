@@ -5,7 +5,7 @@ import { AdminNav } from '@/components/admin/admin-nav'
 import { Monogram, Wordmark } from '@/components/layout/brand-mark'
 import { Button } from '@/components/ui/button'
 import { requireAdmin } from '@/lib/admin/auth'
-import { signOut } from './actions'
+import { signOut } from '../auth-actions'
 
 export const metadata: Metadata = {
   title: 'Administración',
