@@ -6,7 +6,12 @@ import './globals.css'
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair' })
 
+// Íconos y vista previa al compartir salen de archivos en app/ (convención de Next):
+// favicon.ico, icon.png, apple-icon.png, opengraph-image.jpg y manifest.ts. Ver public/brand/.
 export const metadata: Metadata = {
+  // URLs absolutas para la imagen de vista previa (WhatsApp, Facebook…). En Vercel, define
+  // NEXT_PUBLIC_SITE_URL con el dominio real.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
   title: {
     default: 'K’PITAL Dance | Montajes coreográficos y clases de baile',
     template: '%s | K’PITAL Dance',
@@ -14,9 +19,13 @@ export const metadata: Metadata = {
   description:
     'Coreografías para XV años, bodas, graduaciones y eventos, además de clases de salsa, bachata, ritmos latinos y vals.',
   applicationName: 'K’PITAL Dance',
-  icons: {
-    icon: '/icon.svg',
+  appleWebApp: { title: 'K’PITAL Dance', statusBarStyle: 'black-translucent' },
+  openGraph: {
+    type: 'website',
+    locale: 'es_MX',
+    siteName: 'K’PITAL Dance',
   },
+  twitter: { card: 'summary_large_image' },
 }
 
 export const viewport: Viewport = {
@@ -30,7 +39,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="es" className={`${inter.variable} ${playfair.variable}`}>
+    // data-scroll-behavior: Next desactiva el scroll suave de globals.css durante los cambios de ruta.
+    <html lang="es" className={`${inter.variable} ${playfair.variable}`} data-scroll-behavior="smooth">
       <body className="bg-background font-sans text-foreground antialiased">
         <a
           href="#main"

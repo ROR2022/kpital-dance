@@ -1,10 +1,10 @@
 'use client'
 
-import { Menu, X } from 'lucide-react'
+import { Menu, UserRound, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { navLinks } from '@/lib/mock-data'
 import { cn } from '@/lib/utils'
 import { Monogram, Wordmark } from './brand-mark'
@@ -47,17 +47,33 @@ export function SiteHeader() {
           </ul>
         </nav>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          className="xl:hidden"
-          aria-expanded={isMenuOpen}
-          aria-controls="mobile-nav"
-          aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
-          onClick={() => setIsMenuOpen((open) => !open)}
-        >
-          {isMenuOpen ? <X /> : <Menu />}
-        </Button>
+        <div className="flex items-center gap-2">
+          {/* Acceso único para clientes, instructores y admin: /login redirige según el rol. */}
+          <Link
+            href="/login"
+            aria-label="Iniciar sesión"
+            className={cn(
+              buttonVariants({ variant: 'outline', size: 'icon' }),
+              'sm:w-auto sm:gap-2 sm:px-3',
+              pathname === '/login' && 'border-primary text-primary'
+            )}
+          >
+            <UserRound aria-hidden="true" />
+            <span className="hidden sm:inline">Iniciar sesión</span>
+          </Link>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            className="xl:hidden"
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-nav"
+            aria-label={isMenuOpen ? 'Cerrar menú' : 'Abrir menú'}
+            onClick={() => setIsMenuOpen((open) => !open)}
+          >
+            {isMenuOpen ? <X /> : <Menu />}
+          </Button>
+        </div>
       </div>
 
       {isMenuOpen && (
@@ -74,6 +90,16 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href="/login"
+                onClick={() => setIsMenuOpen(false)}
+                className="flex items-center gap-2 py-3 text-sm text-primary"
+              >
+                <UserRound aria-hidden="true" className="size-4" />
+                Iniciar sesión
+              </Link>
+            </li>
           </ul>
         </nav>
       )}

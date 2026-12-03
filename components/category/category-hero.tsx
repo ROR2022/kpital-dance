@@ -26,7 +26,7 @@ export function CategoryHero({ category }: CategoryHeroProps) {
         src={category.image}
         alt=""
         fill
-        priority
+        preload
         sizes="100vw"
         className="-z-10 object-cover opacity-30"
       />

@@ -13,11 +13,25 @@ import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
 
 const loginSchema = z.object({
-  email: z.email({ error: 'Ingresa un correo válido.' }),
+  // trim/lowercase: al copiar el correo es fácil arrastrar un espacio o una mayúscula.
+  email: z.string().trim().toLowerCase().pipe(z.email({ error: 'Ingresa un correo válido.' })),
   password: z.string().min(1, 'Ingresa tu contraseña.'),
 })
 
 type LoginFormValues = z.infer<typeof loginSchema>
+
+/** Traduce el error de Supabase Auth a un mensaje útil en vez de uno genérico. */
+function describeAuthError(error: { status?: number; code?: string; message: string }) {
+  if (error.code === 'invalid_credentials') return 'Correo o contraseña incorrectos.'
+  if (error.code === 'email_not_confirmed') return 'Tu correo aún no está confirmado. Contacta al administrador.'
+  if (error.status === 429 || error.code === 'over_request_rate_limit') {
+    return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.'
+  }
+  if (!error.status || error.message.toLowerCase().includes('fetch')) {
+    return 'No pudimos conectar con el servidor. Revisa tu conexión a internet.'
+  }
+  return `No se pudo iniciar sesión (${error.code ?? error.status}). Inténtalo de nuevo.`
+}
 
 const roleToPath: Record<string, string> = {
   admin: '/admin',
@@ -48,7 +62,8 @@ export default function LoginPage() {
     })
 
     if (error || !data.user) {
-      setFormError('Correo o contraseña incorrectos.')
+      console.error('[login] signInWithPassword falló', error)
+      setFormError(error ? describeAuthError(error) : 'No se pudo iniciar sesión. Inténtalo de nuevo.')
       return
     }
 
@@ -59,6 +74,8 @@ export default function LoginPage() {
       .single()
 
     if (profileError || !profile) {
+      console.error('[login] no se pudo leer el perfil', profileError)
+      await supabase.auth.signOut() // no dejar una sesión a medias sin perfil
       setFormError('No se encontró un perfil asociado a esta cuenta.')
       return
     }
@@ -72,7 +89,7 @@ export default function LoginPage() {
     <main id="main" className="grid min-h-screen place-items-center bg-background px-4 py-16">
       <div className="w-full max-w-sm space-y-8">
         <div className="flex flex-col items-center gap-4 text-center">
-          <Monogram size="lg" />
+          <Monogram size="lg" preload />
           <div className="space-y-1">
             <h1 className="font-serif text-2xl">Iniciar sesión</h1>
             <p className="text-sm text-muted-foreground">

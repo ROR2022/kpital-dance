@@ -10,6 +10,56 @@
 local (puerto 3001), con home + 5 páginas de categoría sobre `lib/mock-data.ts`. Sin Supabase,
 sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 
+## Estado actual (2026-12-03)
+
+| Fase | Estado | Commit |
+|---|---|---|
+| 0 — Saneamiento | ✅ Completa | `3a7183c` |
+| 1 — Supabase: esquema, RLS, Storage | ✅ Completa | `b731808` |
+| 2 — Autenticación y roles | ✅ Completa | `3fee54a` |
+| 3 — Sitio público con datos reales | ✅ Completa | `12ccda1` |
+| 4 — Panel de administración | ✅ Completa, **pendiente de commit** | — |
+| 5 — Portal de cliente con Realtime | ⏳ Siguiente | — |
+| 6 — Área de instructor | ⏳ Pendiente | — |
+| 7 — Endurecimiento y despliegue | ⏳ Pendiente | — |
+
+**Verificación de la Fase 4:** prueba E2E en navegador (32/32): alta de cliente + evento con
+paquete, 3 ensayos, completar 1 (progreso 1/3), pago de $10,000 (saldo $22,000), música, video,
+contrato PDF en Storage, ajustes y borrado en cascada. RLS probado con la sesión del cliente: solo
+ve su evento, no lee cotizaciones ni perfiles ajenos y no puede registrar pagos.
+
+**Además de la Fase 4 (también pendiente de commit):**
+- Logo oficial unificado (`logoKpital01.jpeg` → `public/brand/`): header, footer, hero, login y
+  admin usan `Monogram`/`Wordmark`; favicon, ícono iOS, manifest Android y vista previa para
+  WhatsApp/Facebook (`app/favicon.ico`, `icon.png`, `apple-icon.png`, `manifest.ts`,
+  `opengraph-image.jpg`).
+- Acceso "Iniciar sesión" en el header público (escritorio y móvil).
+- Login más robusto: normaliza el correo (espacios/mayúsculas) y muestra la causa real del error.
+- Limpieza de avisos de desarrollo (`data-scroll-behavior`, Base UI, `priority` → `preload`).
+
+**Decisiones tomadas en el camino (desvíos respecto al plan original):**
+- **Imágenes fijas del sitio** (hero, categorías, disciplinas) se quedan en `/public`; Cloudinary
+  se usa para lo que sube el admin (flyers, fotos, portada del evento, videos de ensayo).
+- **Paquetes por categoría** (migración 0008): `packages` ganó `category`, `description`,
+  `price_note`, `highlighted` y `sort_order`; el sitio público los lee de la base.
+- **`settings` es de lectura pública** (0009) para que footer, WhatsApp y hero los muestren.
+- **Bug corregido en `client_event_summary`** (0010): multiplicaba pagos × ensayos.
+- **Admin con Server Actions** + formularios nativos (`useActionState`), sin SWR ni React Hook
+  Form. Rutas en español (`/admin/clientes`, `/admin/eventos`…); los catálogos usan un CRUD
+  genérico configurado en `lib/admin/entities.ts`.
+- **Alta de cliente con contraseña temporal** (el admin la comparte por WhatsApp y puede
+  regenerarla) en vez de invitación por correo, que requiere SMTP propio.
+- **Migraciones vía Management API** (`SUPABASE_ACCESS_TOKEN`); la `SUPABASE_DB_PASSWORD` de
+  `.env.local` no es la correcta (la CLI cae a un modo que se retirará).
+
+**Pendientes del lado del negocio:**
+- Revisar precios e "incluye" de los paquetes en `/admin/paquetes` (vienen del mockup de v0).
+- Al desplegar: `NEXT_PUBLIC_SITE_URL` con el dominio real (vista previa de WhatsApp y mensaje
+  de acceso al cliente).
+
+**Hoy un cliente o instructor que inicia sesión cae en 404** (`/portal` y `/instructor` son las
+Fases 5 y 6); el admin ya funciona completo.
+
 ---
 
 ## Fase 0 — Saneamiento del scaffold actual
@@ -17,16 +67,16 @@ sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 **Objetivo:** cerrar las desviaciones detectadas y dejar el repo en condiciones de crecer
 (control de versiones) antes de tocar backend.
 
-- [ ] Inicializar git (`git init`, `.gitignore` ya existe) + primer commit del scaffold de v0
+- [x] Inicializar git (`git init`, `.gitignore` ya existe) + primer commit del scaffold de v0
       tal cual, para tener un punto de referencia antes de modificarlo.
-- [ ] Unificar catálogo de paquetes: reemplazar los nombres temáticos por categoría (Esencial/
+- [x] Unificar catálogo de paquetes: reemplazar los nombres temáticos por categoría (Esencial/
       Radiante/Majestuoso, etc.) por el catálogo compartido **Básico / Plata / VIP** acordado en
       `PROPUESTA_TECNICA_SCAFFOLD.md` (precio e "includes" sí pueden variar por categoría, el
       nombre del tier debe ser consistente).
-- [ ] Completar el formulario de cotización de **Graduaciones**: agregar `school_level`
+- [x] Completar el formulario de cotización de **Graduaciones**: agregar `school_level`
       (select: Preescolar/Primaria/Secundaria) y `group_name` (texto, ej. "6to A"), separados
       del campo actual "Escuela o generación".
-- [ ] Revisar que `metaDescription`/SEO y accesibilidad (labels, aria) sigan intactos tras los
+- [x] Revisar que `metaDescription`/SEO y accesibilidad (labels, aria) sigan intactos tras los
       cambios anteriores.
 
 **Hecho cuando:** `pnpm build` pasa sin errores, los 3 paquetes se llaman igual en las 3
@@ -40,20 +90,20 @@ categorías de cotización, y el formulario de graduaciones tiene los 4 campos d
 **Objetivo:** tener Supabase real con el esquema completo de `PROPUESTA_TECNICA_SCAFFOLD.md`
 sección 3, versionado como migraciones.
 
-- [ ] Crear proyecto en Supabase: nombre `kpital-dance`, región West US (North California).
+- [x] Crear proyecto en Supabase: nombre `kpital-dance`, región West US (North California).
       Registrar `project_ref` y dar de alta su configuración MCP propia (independiente de
       `estetica-pink`/`orbitdesk`).
-- [ ] `supabase init` en el repo + `supabase link --project-ref <ref>`.
-- [ ] Escribir migraciones SQL en `supabase/migrations/` para todas las tablas de la sección 3
+- [x] `supabase init` en el repo + `supabase link --project-ref <ref>`.
+- [x] Escribir migraciones SQL en `supabase/migrations/` para todas las tablas de la sección 3
       (`profiles`, `settings`, `venues`, `disciplines`, `instructors`, `class_schedules`,
       `events`, `publications`, `testimonials`, `quote_requests`, `packages`, `client_events`,
       `rehearsals`, `payments`, `contracts`, `music_selections`, `rehearsal_videos`) + la vista
       `client_event_summary`.
-- [ ] Activar RLS y escribir las policies de la sección 4 (admin/público/cliente/instructor).
-- [ ] Crear bucket privado `contracts` en Supabase Storage + sus policies.
-- [ ] `pnpm add @supabase/supabase-js @supabase/ssr` + `lib/supabase/{client,server}.ts` +
+- [x] Activar RLS y escribir las policies de la sección 4 (admin/público/cliente/instructor).
+- [x] Crear bucket privado `contracts` en Supabase Storage + sus policies.
+- [x] `pnpm add @supabase/supabase-js @supabase/ssr` + `lib/supabase/{client,server}.ts` +
       `middleware.ts` de refresco de sesión.
-- [ ] Variables de entorno locales (`.env.local`, no versionado): `NEXT_PUBLIC_SUPABASE_URL`,
+- [x] Variables de entorno locales (`.env.local`, no versionado): `NEXT_PUBLIC_SUPABASE_URL`,
       `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
 **Hecho cuando:** `supabase db push` aplica sin errores, las tablas existen con RLS activo, y
@@ -65,12 +115,12 @@ desde el repo se puede hacer un `select` autenticado de prueba contra `settings`
 
 **Objetivo:** login único funcional con redirección por rol y rutas protegidas.
 
-- [ ] Página `/login` con Supabase Auth (email/password).
-- [ ] `scripts/seed-admin.ts`: crea el primer usuario admin vía Supabase Admin API + su fila en
+- [x] Página `/login` con Supabase Auth (email/password).
+- [x] `scripts/seed-admin.ts`: crea el primer usuario admin vía Supabase Admin API + su fila en
       `profiles` (`role = 'admin'`).
-- [ ] Middleware que protege `/admin/*`, `/portal/*`, `/instructor/*` por cookie + rol (lectura
+- [x] Middleware que protege `/admin/*`, `/portal/*`, `/instructor/*` por cookie + rol (lectura
       de `profiles.role`), con redirección correcta tras login.
-- [ ] Verificar que RLS bloquea en la base aunque alguien se salte el middleware (doble candado).
+- [x] Verificar que RLS bloquea en la base aunque alguien se salte el middleware (doble candado).
 
 **Hecho cuando:** puedo iniciar sesión como admin y soy redirigido a `/admin`; si intento entrar
 a `/admin` sin sesión, me manda a `/login`; un usuario sin rol `admin` no puede leer datos de
@@ -84,14 +134,14 @@ otros clientes aunque tenga sesión (probado con el cliente de Supabase, no solo
 debe ser editable (eventos, testimonios, disciplinas, horarios), manteniendo mock solo donde no
 aplique aún.
 
-- [ ] `pnpm add cloudinary` + helper `lib/cloudinary.ts` + *upload preset* unsigned configurado
+- [x] `pnpm add cloudinary` + helper `lib/cloudinary.ts` + *upload preset* unsigned configurado
       en el dashboard de Cloudinary.
-- [ ] Reemplazar en el sitio público: `events`/`testimonials`/`disciplines`/`class_schedules`
+- [x] Reemplazar en el sitio público: `events`/`testimonials`/`disciplines`/`class_schedules`
       por consultas a Supabase (Server Components, `select` sobre tablas `is_published`/
       `is_active`).
-- [ ] Conectar el formulario de cotización (`quote_requests`) y el de inscripción a clases a un
+- [x] Conectar el formulario de cotización (`quote_requests`) y el de inscripción a clases a un
       `insert` real contra Supabase (reemplazando el `setTimeout` simulado).
-- [ ] Imágenes de categoría/eventos/testimonios: subir a Cloudinary y usar sus URLs en vez de
+- [~] Imágenes de categoría/eventos/testimonios: subir a Cloudinary y usar sus URLs en vez de
       los placeholders `/images/*.png`.
 
 **Hecho cuando:** editar una fila en `events` o `testimonials` desde el SQL editor de Supabase
@@ -104,13 +154,13 @@ fila nueva en `quote_requests`.
 
 **Objetivo:** el admin gestiona todo el contenido y la configuración operativa sin tocar código.
 
-- [ ] CRUD de: `settings` (WhatsApp, tagline, etc.), `venues`, `disciplines`, `instructors`,
+- [x] CRUD de: `settings` (WhatsApp, tagline, etc.), `venues`, `disciplines`, `instructors`,
       `class_schedules`, `events`, `publications`, `testimonials`, `packages`.
-- [ ] Bandeja de `quote_requests` (listar, cambiar `status`, ver campos extra de graduaciones).
-- [ ] Gestión de `client_events`: alta de cliente (invita por email), asignar paquete, agendar
+- [x] Bandeja de `quote_requests` (listar, cambiar `status`, ver campos extra de graduaciones).
+- [x] Gestión de `client_events`: alta de cliente (invita por email), asignar paquete, agendar
       `rehearsals` (con `instructor_id`), registrar `payments`, subir `contracts` (Supabase
       Storage) y `music_selections`/`rehearsal_videos` (Cloudinary).
-- [ ] Formularios con React Hook Form + Zod + SWR para listas/mutaciones.
+- [x] Formularios con Server Actions + validación en servidor (ver decisiones arriba).
 
 **Hecho cuando:** un admin puede, de principio a fin, crear un cliente, asignarle un paquete y
 3 ensayos, marcar uno como completado y registrar un pago — sin usar el SQL editor.

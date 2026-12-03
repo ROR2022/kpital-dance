@@ -1,35 +1,54 @@
+import Image from 'next/image'
 import { cn } from '@/lib/utils'
 
+/*
+ * Marca oficial de K’PITAL Dance (extraída de logoKpital01.jpeg, ver public/brand/).
+ * Estos dos componentes son la ÚNICA fuente del logo en la app: header, footer, hero, login y
+ * admin los usan, así que cambiar el archivo aquí lo cambia en todos lados.
+ */
+
 const monogramSizes = {
-  sm: 'size-9 text-sm',
-  md: 'size-12 text-base',
-  lg: 'size-28 text-3xl sm:size-36 sm:text-5xl',
+  sm: 'size-9',
+  md: 'size-12',
+  lg: 'size-28 sm:size-36',
 } as const
 
 interface MonogramProps {
   size?: keyof typeof monogramSizes
   className?: string
+  /** Precarga la imagen: úsalo solo donde el logo es lo primero que se ve (hero, login). */
+  preload?: boolean
 }
 
-export function Monogram({ size = 'md', className }: MonogramProps) {
+/** Monograma "KD" dorado con fondo transparente. Decorativo: el nombre lo da el Wordmark o un aria-label. */
+export function Monogram({ size = 'md', className, preload }: MonogramProps) {
   return (
-    <span
+    <Image
+      src="/brand/logo-mark.png"
+      width={384}
+      height={366}
+      alt=""
       aria-hidden="true"
-      className={cn(
-        'gold-text grid shrink-0 place-items-center rounded-full border border-primary font-serif tracking-wide',
-        monogramSizes[size],
-        className
-      )}
-    >
-      KD
-    </span>
+      preload={preload}
+      className={cn('shrink-0 object-contain', monogramSizes[size], className)}
+    />
   )
 }
 
+/**
+ * Texto "K’PITAL DANCE" con la tipografía original del logo. Su alto sigue al tamaño de letra
+ * del contenedor (1.15em), así que se escala con las mismas clases de antes: text-xs, text-sm…
+ */
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className={cn('gold-text font-serif tracking-[0.3em] uppercase', className)}>
-      K’PITAL DANCE
+    <span className={cn('inline-flex items-center', className)}>
+      <Image
+        src="/brand/logo-wordmark.png"
+        width={669}
+        height={75}
+        alt="K’PITAL DANCE"
+        className="h-[1.15em] w-auto"
+      />
     </span>
   )
 }

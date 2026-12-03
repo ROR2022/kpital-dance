@@ -3,16 +3,17 @@ import Link from 'next/link'
 import { Monogram, Wordmark } from '@/components/layout/brand-mark'
 import { StarField } from '@/components/layout/star-field'
 import { buttonVariants } from '@/components/ui/button'
-import { generalWhatsAppUrl } from '@/lib/mock-data'
+import { buildWhatsAppHref, getSiteSettings } from '@/lib/site-settings'
 
-export function Hero() {
+export async function Hero() {
+  const settings = await getSiteSettings()
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden">
       <Image
         src="/images/hero-bg.png"
         alt=""
         fill
-        priority
+        preload
         sizes="100vw"
         className="-z-10 object-cover opacity-35"
       />
@@ -25,6 +26,7 @@ export function Hero() {
       <div className="relative mx-auto flex min-h-[calc(100svh-4rem)] max-w-5xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
         <Monogram
           size="lg"
+          preload
           className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 motion-safe:duration-1000"
         />
         <Wordmark className="mt-8 text-sm sm:text-base" />
@@ -43,7 +45,7 @@ export function Hero() {
             Explorar servicios
           </Link>
           <a
-            href={generalWhatsAppUrl}
+            href={buildWhatsAppHref(settings)}
             target="_blank"
             rel="noopener noreferrer"
             className={buttonVariants({ variant: 'outline', size: 'lg' })}
