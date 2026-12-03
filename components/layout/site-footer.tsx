@@ -1,16 +1,12 @@
 import { Clock, Mail, MapPin, Phone } from 'lucide-react'
-import {
-  BUSINESS_HOURS,
-  CONTACT_EMAIL,
-  PHONE_DISPLAY,
-  STUDIO_ADDRESS,
-  generalWhatsAppUrl,
-  socialLinks,
-} from '@/lib/mock-data'
+import { buildWhatsAppHref, getSiteSettings, getSocialLinks } from '@/lib/site-settings'
 import { Monogram, Wordmark } from './brand-mark'
 import { SocialIcon } from './social-icons'
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const settings = await getSiteSettings()
+  const socialLinks = getSocialLinks(settings)
+
   return (
     <footer id="contacto" className="scroll-mt-20 border-t border-border">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-3 lg:px-8">
@@ -30,27 +26,27 @@ export function SiteFooter() {
             <li className="flex gap-3">
               <Phone aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
               <a
-                href={generalWhatsAppUrl}
+                href={buildWhatsAppHref(settings)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="transition-colors hover:text-foreground"
               >
-                {PHONE_DISPLAY} por WhatsApp
+                {settings.phone_display} por WhatsApp
               </a>
             </li>
             <li className="flex gap-3">
               <Mail aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-              <a href={`mailto:${CONTACT_EMAIL}`} className="transition-colors hover:text-foreground">
-                {CONTACT_EMAIL}
+              <a href={`mailto:${settings.contact_email}`} className="transition-colors hover:text-foreground">
+                {settings.contact_email}
               </a>
             </li>
             <li className="flex gap-3">
               <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-              <span>{STUDIO_ADDRESS}</span>
+              <span>{settings.studio_address}</span>
             </li>
             <li className="flex gap-3">
               <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
-              <span>{BUSINESS_HOURS}</span>
+              <span>{settings.business_hours}</span>
             </li>
           </ul>
         </div>

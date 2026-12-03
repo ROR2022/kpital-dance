@@ -1,10 +1,11 @@
-import { generalWhatsAppUrl } from '@/lib/mock-data'
+import { buildWhatsAppHref, getSiteSettings } from '@/lib/site-settings'
 import { SocialIcon } from './social-icons'
 
-export function WhatsAppButton() {
+export async function WhatsAppButton() {
+  const settings = await getSiteSettings()
   return (
     <a
-      href={generalWhatsAppUrl}
+      href={buildWhatsAppHref(settings)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Escribir por WhatsApp"

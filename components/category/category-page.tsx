@@ -1,4 +1,5 @@
-import type { Category } from '@/lib/mock-data'
+import { formatPackagePrice } from '@/lib/format'
+import type { Category, ServicePackage } from '@/lib/mock-data'
 import { createClient } from '@/lib/supabase/server'
 import { CategoryHero } from './category-hero'
 import { ClassesSection } from './classes-section'
@@ -19,6 +20,30 @@ export async function CategoryPage({ category }: CategoryPageProps) {
     discipline_id: string | null
     venues: { name: string } | null
   }[] = []
+
+  const dbCategory = category.slug.replace(/-/g, '_')
+  let packages: ServicePackage[] = category.packages ?? []
+
+  if (category.kind === 'quote') {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('packages')
+      .select('id, name, price, price_note, description, includes, highlighted')
+      .eq('category', dbCategory)
+      .eq('is_active', true)
+      .order('sort_order')
+    // Si la consulta falla se conservan los paquetes de mock-data para no dejar la página vacía.
+    if (!error) {
+      packages = data.map((pkg) => ({
+        id: pkg.id,
+        name: pkg.name,
+        price: formatPackagePrice(pkg.price, pkg.price_note),
+        description: pkg.description ?? '',
+        features: pkg.includes ?? [],
+        highlighted: pkg.highlighted,
+      }))
+    }
+  }
 
   if (category.kind === 'classes') {
     const supabase = await createClient()
@@ -45,9 +70,9 @@ export async function CategoryPage({ category }: CategoryPageProps) {
       {category.kind === 'quote' && (
         <QuoteSection
           includes={category.includes ?? []}
-          packages={category.packages ?? []}
+          packages={packages}
           isGroupQuote={category.isGroupQuote ?? false}
-          category={category.slug.replace(/-/g, '_')}
+          category={dbCategory}
         />
       )}
       {category.kind === 'classes' && <ClassesSection disciplines={disciplines} schedule={schedule} />}

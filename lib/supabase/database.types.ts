@@ -367,29 +367,44 @@ export type Database = {
       }
       packages: {
         Row: {
+          category: string | null
           created_at: string
+          description: string | null
+          highlighted: boolean
           id: string
           includes: string[] | null
           is_active: boolean
           name: string
           price: number | null
+          price_note: string | null
+          sort_order: number
         }
         ComputedFields: never
         Insert: {
+          category?: string | null
           created_at?: string
+          description?: string | null
+          highlighted?: boolean
           id?: string
           includes?: string[] | null
           is_active?: boolean
           name: string
           price?: number | null
+          price_note?: string | null
+          sort_order?: number
         }
         Update: {
+          category?: string | null
           created_at?: string
+          description?: string | null
+          highlighted?: boolean
           id?: string
           includes?: string[] | null
           is_active?: boolean
           name?: string
           price?: number | null
+          price_note?: string | null
+          sort_order?: number
         }
         Relationships: []
       }

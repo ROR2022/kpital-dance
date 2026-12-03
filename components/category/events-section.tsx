@@ -1,16 +1,10 @@
 import Image from 'next/image'
 import { SectionHeading } from '@/components/layout/section-heading'
 import { buttonVariants } from '@/components/ui/button'
-import { buildWhatsAppUrl } from '@/lib/mock-data'
+import { EVENT_CATEGORY_LABELS, formatLongDateTime } from '@/lib/format'
+import { buildWhatsAppHref, getSiteSettings } from '@/lib/site-settings'
 import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
-
-const categoryLabels: Record<string, string> = {
-  social: 'Social',
-  workshop: 'Workshop',
-  masterclass: 'Masterclass',
-  showcase: 'Gala',
-}
 
 const fallbackImageByCategory: Record<string, string> = {
   social: '/images/event-social.png',
@@ -18,15 +12,6 @@ const fallbackImageByCategory: Record<string, string> = {
   masterclass: '/images/event-masterclass.png',
   showcase: '/images/event-gala.png',
 }
-
-const dateFormatter = new Intl.DateTimeFormat('es-MX', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-})
 
 export async function EventsSection() {
   const supabase = await createClient()
@@ -37,6 +22,7 @@ export async function EventsSection() {
     .order('starts_at', { ascending: true })
 
   const events = data ?? []
+  const settings = await getSiteSettings()
 
   return (
     <section
@@ -65,13 +51,13 @@ export async function EventsSection() {
               </div>
               <div className="flex flex-1 flex-col gap-3 p-6">
                 <p className="text-xs font-medium tracking-[0.25em] text-primary uppercase">
-                  {categoryLabels[event.category ?? ''] ?? event.category}
+                  {EVENT_CATEGORY_LABELS[event.category ?? ''] ?? event.category}
                 </p>
                 <h3 className="font-serif text-xl leading-snug">{event.title}</h3>
                 <dl className="space-y-1 text-sm text-muted-foreground">
                   <div>
                     <dt className="sr-only">Fecha</dt>
-                    <dd>{dateFormatter.format(new Date(event.starts_at))}</dd>
+                    <dd>{formatLongDateTime(event.starts_at)}</dd>
                   </div>
                   <div>
                     <dt className="sr-only">Lugar</dt>
@@ -79,7 +65,7 @@ export async function EventsSection() {
                   </div>
                 </dl>
                 <a
-                  href={buildWhatsAppUrl(`Hola, quiero reservar boletos para ${event.title}.`)}
+                  href={buildWhatsAppHref(settings, `Hola, quiero reservar boletos para ${event.title}.`)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={cn(buttonVariants({ variant: 'outline' }), 'mt-auto')}
