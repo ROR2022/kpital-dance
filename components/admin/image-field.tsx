@@ -70,8 +70,8 @@ export function ImageField({
           id={inputId}
           type="file"
           accept={accept === 'image' ? 'image/*' : 'video/*'}
-          className="sr-only"
-          tabIndex={-1}
+          // Lo abre el botón «Subir»; fuera del árbol de accesibilidad para no duplicar el control.
+          hidden
           onChange={(event) => handleFile(event.target.files?.[0])}
         />
         <Button

@@ -13,7 +13,7 @@ import { createClient } from '@/lib/supabase/client'
 import { phoneSchema } from '@/lib/validation'
 
 const enrollmentSchema = z.object({
-  name: z.string().trim().min(2, 'Escribe tu nombre completo.'),
+  name: z.string().trim().min(2, 'Escribe tu nombre completo.').max(120, 'Máximo 120 caracteres.'),
   phone: phoneSchema,
   discipline: z.string().min(1, 'Selecciona una disciplina.'),
 })

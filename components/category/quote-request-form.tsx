@@ -17,15 +17,15 @@ import { phoneSchema } from '@/lib/validation'
 function buildQuoteSchema(isGroupQuote: boolean) {
   return z
     .object({
-      name: z.string().trim().min(2, 'Escribe tu nombre completo.'),
+      name: z.string().trim().min(2, 'Escribe tu nombre completo.').max(120, 'Máximo 120 caracteres.'),
       phone: phoneSchema,
       email: z.union([z.literal(''), z.email({ error: 'Ingresa un correo válido.' })]),
       eventDate: z.string(),
       message: z.string().trim().max(500, 'Máximo 500 caracteres.'),
-      schoolName: z.string().trim(),
+      schoolName: z.string().trim().max(200, 'Máximo 200 caracteres.'),
       studentCount: z.string().trim(),
       schoolLevel: z.string().trim(),
-      groupName: z.string().trim(),
+      groupName: z.string().trim().max(100, 'Máximo 100 caracteres.'),
     })
     .superRefine((values, context) => {
       if (!isGroupQuote) return

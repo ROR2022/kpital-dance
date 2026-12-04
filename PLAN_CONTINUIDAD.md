@@ -20,8 +20,8 @@ sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 | 3 — Sitio público con datos reales | ✅ Completa | `12ccda1` |
 | 4 — Panel de administración | ✅ Completa | `56ab690` (+ logo/login `7f7925d`) |
 | 5 — Portal de cliente con Realtime | ✅ Completa | `1eb8366` |
-| 6 — Área de instructor | ✅ Completa, **pendiente de commit** | — |
-| 7 — Endurecimiento y despliegue | ⏳ Siguiente | — |
+| 6 — Área de instructor | ✅ Completa | `12c40ea` |
+| 7 — Endurecimiento y despliegue | 🔶 Endurecimiento listo (**pendiente de commit**); falta deploy | — |
 
 **Verificación de la Fase 4:** prueba E2E en navegador (32/32): alta de cliente + evento con
 paquete, 3 ensayos, completar 1 (progreso 1/3), pago de $10,000 (saldo $22,000), música, video,
@@ -67,11 +67,6 @@ asignado aparece en su agenda en ~1.5 s sin recargar. Nueva contraseña y «Quit
 - **Migraciones vía Management API** (`SUPABASE_ACCESS_TOKEN`); la `SUPABASE_DB_PASSWORD` de
   `.env.local` no es la correcta (la CLI cae a un modo que se retirará).
 
-**Pendientes del lado del negocio:**
-- Revisar precios e "incluye" de los paquetes en `/admin/paquetes` (vienen del mockup de v0).
-- Al desplegar: `NEXT_PUBLIC_SITE_URL` con el dominio real (vista previa de WhatsApp y mensaje
-  de acceso al cliente).
-
 - **Realtime del portal** (migración 0011): `client_events`, `rehearsals`, `payments`,
   `contracts`, `music_selections` y `rehearsal_videos` están en la publicación
   `supabase_realtime`. RLS filtra los eventos y el portal hace `router.refresh()` al recibir uno,
@@ -83,8 +78,32 @@ asignado aparece en su agenda en ~1.5 s sin recargar. Nueva contraseña y «Quit
   fecha de los eventos donde tiene ensayo. La agenda es de solo lectura (marcar ensayos sigue
   siendo del admin). `class_schedules` entra a la publicación Realtime. Las cuentas de instructor
   se crean, regeneran y quitan desde `/admin/instructores/<id>`; borrar la ficha borra la cuenta.
+- **Endurecimiento** (Fase 7, migraciones 0013–0014):
+  - Funciones de las policies movidas al esquema `private` (ya no se pueden llamar por
+    `/rest/v1/rpc`); el asesor de seguridad de Supabase queda limpio salvo el punto de abajo.
+  - Formularios públicos: la policy de insert solo acepta leads `nuevo`, con fecha actual y
+    textos acotados (antes aceptaba cualquier fila); los formularios validan los mismos límites.
+  - Auth: **registro público desactivado** (las cuentas solo se crean desde el admin con la
+    service role) y contraseña mínima de 8 caracteres.
+  - Cabeceras de seguridad (no se puede enmarcar el sitio, nosniff, HSTS, Referrer/Permissions
+    Policy), `robots.txt`, `sitemap.xml`, URL canónica + Open Graph por página, `noindex` en
+    login/admin/portal/instructor, páginas 404 y de error con la marca.
+  - Accesibilidad: axe-core (WCAG 2.1 AA) sobre 20 páginas de las 4 áreas → 0 violaciones.
+  - Regresión: admin 32/32, portal 17/17, instructor 21/21.
 
 Los tres roles (admin, cliente, instructor) ya tienen su área funcionando.
+
+**Nota de reconciliación (2026-12-04):** las migraciones 0012–0014 se habían aplicado a la base
+real (Management API) pero no quedaron registradas en `supabase_migrations.schema_migrations`
+(el historial que usa `supabase db push`). Se verificó el efecto real en la base (funciones en
+esquema `private`, policy endurecida de `quote_requests`) y se insertaron las 3 filas faltantes
+en el historial para eliminar el drift, sin volver a ejecutar el SQL (ya estaba aplicado).
+
+**Pendientes del lado del negocio:**
+- Revisar precios e "incluye" de los paquetes en `/admin/paquetes` (vienen del mockup de v0).
+- Activar en Supabase → Auth → "Leaked password protection" (requiere plan Pro).
+- Para el deploy: repositorio en GitHub, proyecto en Vercel y dominio. Al desplegar:
+  `NEXT_PUBLIC_SITE_URL` con el dominio real y en Supabase Auth `site_url` + redirect URLs.
 
 ---
 
@@ -226,11 +245,11 @@ cliente (abierto en otra pestaña/sesión) actualiza el % de progreso sin recarg
 
 **Objetivo:** proyecto listo para producción.
 
-- [ ] Revisión de accesibilidad y SEO básico en las páginas nuevas (admin/portal no necesitan
+- [x] Revisión de accesibilidad y SEO básico en las páginas nuevas (admin/portal no necesitan
       SEO, sí accesibilidad).
 - [ ] Variables de entorno configuradas en Vercel (Supabase + Cloudinary) y en Supabase
       (redirect URLs de Auth).
-- [ ] `pnpm build` limpio, smoke test manual de los 3 flujos completos (público → lead; admin →
+- [~] `pnpm build` limpio, smoke test manual de los 3 flujos completos (público → lead; admin →
       gestión; cliente → portal).
 - [ ] Deploy a Vercel conectado al repo.
 

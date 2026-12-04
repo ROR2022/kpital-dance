@@ -31,3 +31,6 @@ next-env.d.ts
 .sf/
 # scripts de prueba locales
 .temp-*
+
+# config local de tools (no compartir entre máquinas)
+.codex/
