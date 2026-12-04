@@ -105,6 +105,22 @@ en el historial para eliminar el drift, sin volver a ejecutar el SQL (ya estaba 
 - Para el deploy: repositorio en GitHub, proyecto en Vercel y dominio. Al desplegar:
   `NEXT_PUBLIC_SITE_URL` con el dominio real y en Supabase Auth `site_url` + redirect URLs.
 
+**Además de las 7 fases (2026-12-04): gestión de usuarios desde `/admin`**
+- Nueva sección `/admin/usuarios`: alta de cuentas de **cualquier rol** (admin, instructor,
+  cliente) desde la UI, no solo instructores/clientes ligados a una ficha/evento. Reusa el
+  patrón ya probado de `createInstructorAccount`/`createClientEvent` (`service.auth.admin.
+  createUser` + `profiles`, contraseña temporal, credenciales mostradas una sola vez).
+- Al crear un **instructor** por esta vía también se crea su ficha en `instructors` (vinculada
+  por `profile_id`); especialidad/biografía/foto se completan después en «Instructores».
+- `/admin/usuarios/[id]`: cambiar el rol de una cuenta existente, restablecer su contraseña o
+  quitarle el acceso (borra la cuenta; RLS/FK ya impide borrar un cliente con eventos activos).
+- Candados de seguridad: un admin no puede cambiarse el rol ni quitarse el acceso a sí mismo; no
+  se puede degradar/borrar al **último administrador restante** (se valida con un conteo antes
+  de aplicar el cambio); confirmación explícita antes de crear o degradar a un admin.
+- Al cambiar el rol de un instructor hacia otro rol, su ficha se desvincula (se conserva, solo
+  pierde la cuenta); al promover alguien a instructor se le crea una ficha nueva en blanco.
+- Componente `CredentialsReveal` extraído de `instructor-access.tsx` para reusarlo también aquí.
+
 ---
 
 ## Fase 0 — Saneamiento del scaffold actual

@@ -11,6 +11,7 @@ import {
   Music2,
   Newspaper,
   Settings,
+  ShieldCheck,
   UserRound,
   UserRoundCheck,
   Users,
@@ -49,7 +50,10 @@ const groups = [
   },
   {
     label: 'Configuración',
-    links: [{ href: '/admin/ajustes', label: 'Ajustes del sitio', icon: Settings }],
+    links: [
+      { href: '/admin/usuarios', label: 'Usuarios y accesos', icon: ShieldCheck },
+      { href: '/admin/ajustes', label: 'Ajustes del sitio', icon: Settings },
+    ],
   },
 ]
 

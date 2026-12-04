@@ -1,7 +1,8 @@
 'use client'
 
-import { Copy, KeyRound, UserMinus, UserPlus } from 'lucide-react'
-import { useActionState, useState } from 'react'
+import { KeyRound, UserMinus, UserPlus } from 'lucide-react'
+import { useActionState } from 'react'
+import { CredentialsReveal } from '@/components/admin/credentials-reveal'
 import { FormMessage, SubmitButton } from '@/components/admin/form-controls'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -40,7 +41,9 @@ export function InstructorAccess({
 
   return (
     <div className="grid gap-4">
-      {state.credentials && accountEmail ? <Credentials credentials={state.credentials} siteUrl={siteUrl} /> : null}
+      {state.credentials && accountEmail ? (
+        <CredentialsReveal credentials={state.credentials} siteUrl={siteUrl} />
+      ) : null}
       <FormMessage message={state.message} />
 
       {accountEmail ? (
@@ -103,38 +106,3 @@ export function InstructorAccess({
   )
 }
 
-function Credentials({ credentials, siteUrl }: { credentials: { email: string; password: string }; siteUrl: string }) {
-  const [copied, setCopied] = useState(false)
-  const message = `¡Hola! Ya puedes consultar tu agenda en K’PITAL Dance.\n\nEntra a ${siteUrl}/login\nUsuario: ${credentials.email}\nContraseña: ${credentials.password}`
-
-  return (
-    <div role="status" className="grid gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4">
-      <p className="text-sm text-muted-foreground">
-        Comparte estos datos con el instructor. <strong className="text-foreground">La contraseña no se volverá a mostrar.</strong>
-      </p>
-      <dl className="grid gap-1 font-mono text-sm">
-        <div className="flex gap-2">
-          <dt className="text-muted-foreground">Usuario:</dt>
-          <dd>{credentials.email}</dd>
-        </div>
-        <div className="flex gap-2">
-          <dt className="text-muted-foreground">Contraseña:</dt>
-          <dd>{credentials.password}</dd>
-        </div>
-      </dl>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="w-fit"
-        onClick={async () => {
-          await navigator.clipboard.writeText(message)
-          setCopied(true)
-        }}
-      >
-        <Copy aria-hidden="true" />
-        {copied ? 'Copiado' : 'Copiar mensaje'}
-      </Button>
-    </div>
-  )
-}
