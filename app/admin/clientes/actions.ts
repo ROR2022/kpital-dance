@@ -1,6 +1,5 @@
 'use server'
 
-import { randomInt } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/admin/auth'
@@ -13,6 +12,7 @@ import {
   rehearsalFields,
   videoFields,
 } from '@/lib/admin/client-event-fields'
+import { generateTempPassword } from '@/lib/admin/temp-password'
 import { describeDbError, type FormState, parseEntityForm } from '@/lib/admin/form-parse'
 import { createServiceClient } from '@/lib/supabase/admin'
 
@@ -23,13 +23,6 @@ export interface CreateClientEventState extends FormState {
 }
 
 const CONTRACTS_BUCKET = 'contracts'
-
-/** Contraseña temporal legible para dictar/enviar por WhatsApp (sin 0/O/1/l ambiguos). */
-function generateTempPassword() {
-  const alphabet = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  const chunk = () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')
-  return `${chunk()}-${chunk()}-${chunk()}`
-}
 
 const eventPath = (eventId: string) => `/admin/clientes/${eventId}`
 

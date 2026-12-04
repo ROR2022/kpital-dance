@@ -13,7 +13,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { LiveUpdates } from '@/components/portal/live-updates'
+import { LiveUpdates, type LiveSubscription } from '@/components/live-updates'
 import { PAYMENT_METHOD_OPTIONS } from '@/lib/admin/client-event-fields'
 import {
   CATEGORY_LABELS,
@@ -99,7 +99,7 @@ export default async function ClientEventDashboard({ params }: { params: Promise
               {event.title}
             </h1>
           </div>
-          <LiveUpdates clientEventId={id} />
+          <LiveUpdates channel={`client-event-${id}`} subscriptions={liveSubscriptions(id)} />
         </div>
 
         <div className="relative mx-5 mt-4 aspect-video overflow-hidden rounded-xl sm:mx-6">
@@ -379,4 +379,13 @@ function Section({
       {empty ? <p className="text-sm text-muted-foreground">{emptyText}</p> : children}
     </section>
   )
+}
+
+// Tablas de la migración 0011_realtime_client_portal que alimentan este dashboard.
+function liveSubscriptions(eventId: string): LiveSubscription[] {
+  const byEvent = ['rehearsals', 'payments', 'rehearsal_videos', 'music_selections', 'contracts'].map((table) => ({
+    table,
+    filter: `client_event_id=eq.${eventId}`,
+  }))
+  return [...byEvent, { table: 'client_events', event: 'UPDATE', filter: `id=eq.${eventId}` }]
 }

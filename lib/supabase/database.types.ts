@@ -786,6 +786,14 @@ export type Database = {
       }
     }
     Functions: {
+      current_instructor_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      instructor_client_event_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {

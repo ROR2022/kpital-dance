@@ -150,3 +150,19 @@ export function daysUntil(value: string | null | undefined) {
   const ms = Date.parse(`${value.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)
   return Math.round(ms / 86_400_000)
 }
+
+/** "19:00 – 20:30" para columnas `time` de horarios de clase. */
+export function formatTimeRange(start: string, end: string) {
+  return `${start.slice(0, 5)} – ${end.slice(0, 5)}`
+}
+
+/** Fecha (YYYY-MM-DD) y día de la semana (0 = domingo) de hoy en hora del negocio. */
+export function businessToday(now = new Date()) {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE }).format(now)
+  return { date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay() }
+}
+
+/** Fecha (YYYY-MM-DD, hora del negocio) de un timestamp, para agrupar por día. */
+export function businessDate(value: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIME_ZONE }).format(new Date(value))
+}

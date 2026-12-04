@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation'
 import { DeleteButton } from '@/components/admin/delete-button'
 import { EntityForm } from '@/components/admin/entity-form'
+import { InstructorAccess } from '@/components/admin/instructor-access'
 import { PageHeader, Panel } from '@/components/admin/page-header'
 import { requireAdmin } from '@/lib/admin/auth'
 import { getEntity, type Row } from '@/lib/admin/entities'
 import { loadRelationOptions, toFormValues } from '@/lib/admin/queries'
+import { createServiceClient } from '@/lib/supabase/admin'
 import { deleteEntity, saveEntity } from '../../actions'
 
 type AnyTable = 'venues'
@@ -34,6 +36,13 @@ export default async function EditEntityPage({
   const row = data as unknown as Row
   const title = entity.columns[0].value(row)
 
+  // Instructores: correo de su cuenta de acceso (vive en auth.users, solo con service role).
+  let accountEmail: string | null = null
+  if (entity.table === 'instructors' && typeof row.profile_id === 'string') {
+    const { data: account } = await createServiceClient().auth.admin.getUserById(row.profile_id)
+    accountEmail = account.user?.email ?? null
+  }
+
   return (
     <>
       <PageHeader
@@ -58,6 +67,19 @@ export default async function EditEntityPage({
           cancelHref={`/admin/${slug}`}
         />
       </Panel>
+      {entity.table === 'instructors' && (
+        <Panel
+          title="Acceso al área de instructor"
+          description="Con cuenta, el instructor ve su agenda de clases y los ensayos que tiene asignados."
+          className="mt-6"
+        >
+          <InstructorAccess
+            instructorId={id}
+            accountEmail={accountEmail}
+            siteUrl={process.env.NEXT_PUBLIC_SITE_URL ?? ''}
+          />
+        </Panel>
+      )}
     </>
   )
 }

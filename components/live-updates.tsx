@@ -5,21 +5,28 @@ import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 
-// Tablas cuyo cambio debe reflejarse en el portal (ver migración 0011_realtime_client_portal).
-const TABLES = ['rehearsals', 'payments', 'rehearsal_videos', 'music_selections', 'contracts'] as const
-
 type Status = 'connecting' | 'live' | 'offline'
 
+/** Un cambio a escuchar. Las tablas deben estar en la publicación `supabase_realtime`. */
+export interface LiveSubscription {
+  table: string
+  event?: '*' | 'INSERT' | 'UPDATE' | 'DELETE'
+  /** Filtro de Realtime, ej. `client_event_id=eq.<uuid>`. RLS aplica de todos modos. */
+  filter?: string
+}
+
 /**
- * Mantiene el dashboard al día sin recargar: escucha los cambios de Supabase Realtime del evento
+ * Mantiene la página al día sin recargar: escucha los cambios de Supabase Realtime indicados
  * y pide a Next que vuelva a renderizar la página (router.refresh), así todos los datos —barra de
  * progreso, saldo, listas— salen de la misma consulta del servidor. También se refresca al volver
- * a la pestaña, que cubre lo que Realtime no emite filtrado (los DELETE).
+ * a la pestaña, que cubre lo que Realtime no emite filtrado (los DELETE, reasignaciones).
  */
-export function LiveUpdates({ clientEventId }: { clientEventId: string }) {
+export function LiveUpdates({ channel: channelName, subscriptions }: { channel: string; subscriptions: LiveSubscription[] }) {
   const router = useRouter()
   const [status, setStatus] = useState<Status>('connecting')
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Clave estable: el arreglo llega nuevo en cada render del servidor.
+  const key = JSON.stringify(subscriptions)
 
   useEffect(() => {
     const supabase = createClient()
@@ -40,19 +47,12 @@ export function LiveUpdates({ clientEventId }: { clientEventId: string }) {
       if (cancelled) return
       if (session) await supabase.realtime.setAuth(session.access_token)
 
-      channel = supabase.channel(`client-event-${clientEventId}`)
-      for (const table of TABLES) {
-        channel.on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table, filter: `client_event_id=eq.${clientEventId}` },
-          refresh
-        )
+      // Nombre único por montaje: si el anterior aún se está cerrando (StrictMode, navegación),
+      // reusar el mismo topic hace que su cierre se lleve también la suscripción nueva.
+      channel = supabase.channel(`${channelName}-${crypto.randomUUID().slice(0, 8)}`)
+      for (const { table, event = '*', filter } of JSON.parse(key) as LiveSubscription[]) {
+        channel.on('postgres_changes', { event, schema: 'public', table, ...(filter ? { filter } : {}) }, refresh)
       }
-      channel.on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'client_events', filter: `id=eq.${clientEventId}` },
-        refresh
-      )
       channel.subscribe((state) => {
         if (cancelled) return
         setStatus(state === 'SUBSCRIBED' ? 'live' : state === 'CHANNEL_ERROR' || state === 'TIMED_OUT' ? 'offline' : 'connecting')
@@ -68,7 +68,7 @@ export function LiveUpdates({ clientEventId }: { clientEventId: string }) {
       if (timer.current) clearTimeout(timer.current)
       if (channel) supabase.removeChannel(channel)
     }
-  }, [clientEventId, router])
+  }, [channelName, key, router])
 
   return (
     <span

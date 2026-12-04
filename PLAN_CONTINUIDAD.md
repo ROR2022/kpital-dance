@@ -19,9 +19,9 @@ sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 | 2 — Autenticación y roles | ✅ Completa | `3fee54a` |
 | 3 — Sitio público con datos reales | ✅ Completa | `12ccda1` |
 | 4 — Panel de administración | ✅ Completa | `56ab690` (+ logo/login `7f7925d`) |
-| 5 — Portal de cliente con Realtime | ✅ Completa, **pendiente de commit** | — |
-| 6 — Área de instructor | ⏳ Siguiente | — |
-| 7 — Endurecimiento y despliegue | ⏳ Pendiente | — |
+| 5 — Portal de cliente con Realtime | ✅ Completa | `1eb8366` |
+| 6 — Área de instructor | ✅ Completa, **pendiente de commit** | — |
+| 7 — Endurecimiento y despliegue | ⏳ Siguiente | — |
 
 **Verificación de la Fase 4:** prueba E2E en navegador (32/32): alta de cliente + evento con
 paquete, 3 ensayos, completar 1 (progreso 1/3), pago de $10,000 (saldo $22,000), música, video,
@@ -34,6 +34,14 @@ ensayo en hora de CDMX; el admin marca un ensayo como completado y el portal pas
 en ~3 s **sin recargar**; registra un pago y el saldo baja de $24,000 a $20,000 también en vivo.
 El contrato se abre con una URL firmada de 60 s generada al hacer clic; un evento ajeno da 404 y
 su contrato no se entrega; cliente en `/admin` y admin en `/portal` → `/login`.
+
+**Verificación de la Fase 6:** prueba E2E (21/21): el admin crea la cuenta desde la ficha del
+instructor (contraseña temporal mostrada una vez), el instructor entra a `/instructor` y ve solo
+su clase semanal y su ensayo (con evento, sede y nota), nunca los del otro instructor. RLS probado
+directo con `supabase-js` y la sesión del instructor: solo sus ensayos y los eventos donde tiene
+ensayo; sin pagos, cotizaciones ni perfiles ajenos; no puede modificar ensayos. Un ensayo nuevo
+asignado aparece en su agenda en ~1.5 s sin recargar. Nueva contraseña y «Quitar acceso» probados
+(la ficha y sus ensayos se conservan). Portal (17/17) re-probado sin regresiones.
 
 **Además de la Fase 4 (en `7f7925d`):**
 - Logo oficial unificado (`logoKpital01.jpeg` → `public/brand/`): header, footer, hero, login y
@@ -69,8 +77,14 @@ su contrato no se entrega; cliente en `/admin` y admin en `/portal` → `/login`
   `supabase_realtime`. RLS filtra los eventos y el portal hace `router.refresh()` al recibir uno,
   así todo se recalcula en el servidor. También se refresca al volver a la pestaña.
 
-**Hoy un instructor que inicia sesión cae en 404** (`/instructor` es la Fase 6); admin y portal
-de cliente ya funcionan completos.
+- **Área de instructor** (migración 0012): funciones `security definer`
+  `current_instructor_ids()` / `instructor_client_event_ids()` para las policies (evitan la
+  recursión `rehearsals` ↔ `client_events`); el instructor lee su ficha, sus ensayos y el título/
+  fecha de los eventos donde tiene ensayo. La agenda es de solo lectura (marcar ensayos sigue
+  siendo del admin). `class_schedules` entra a la publicación Realtime. Las cuentas de instructor
+  se crean, regeneran y quitan desde `/admin/instructores/<id>`; borrar la ficha borra la cuenta.
+
+Los tres roles (admin, cliente, instructor) ya tienen su área funcionando.
 
 ---
 
@@ -199,9 +213,9 @@ cliente (abierto en otra pestaña/sesión) actualiza el % de progreso sin recarg
 
 **Objetivo:** agenda personal de clases y ensayos asignados.
 
-- [ ] `/instructor`: lista de `class_schedules` + `rehearsals` donde `instructor_id` corresponde
+- [x] `/instructor`: lista de `class_schedules` + `rehearsals` donde `instructor_id` corresponde
       al `profile_id` autenticado.
-- [ ] Alta de instructores con cuenta desde `/admin` (vincula `profiles` ↔ `instructors`).
+- [x] Alta de instructores con cuenta desde `/admin` (vincula `profiles` ↔ `instructors`).
 
 **Hecho cuando:** un instructor logueado solo ve su propia agenda, nunca la de otro instructor
 (verificado por RLS, no solo por el filtro del front).

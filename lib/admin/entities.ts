@@ -319,6 +319,7 @@ export const entities: EntityConfig[] = [
     columns: [
       { label: 'Nombre', value: (row) => text(row, 'full_name') },
       { label: 'Especialidad', value: (row) => text(row, 'specialty') },
+      { label: 'Acceso', value: (row) => (row.profile_id ? 'Con cuenta' : '—') },
       activeColumn,
     ],
   },
