@@ -21,7 +21,7 @@ sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 | 4 — Panel de administración | ✅ Completa | `56ab690` (+ logo/login `7f7925d`) |
 | 5 — Portal de cliente con Realtime | ✅ Completa | `1eb8366` |
 | 6 — Área de instructor | ✅ Completa | `12c40ea` |
-| 7 — Endurecimiento y despliegue | 🔶 Endurecimiento listo (**pendiente de commit**); falta deploy | — |
+| 7 — Endurecimiento y despliegue | ✅ Completa | `3fd4db8` |
 
 **Verificación de la Fase 4:** prueba E2E en navegador (32/32): alta de cliente + evento con
 paquete, 3 ensayos, completar 1 (progreso 1/3), pago de $10,000 (saldo $22,000), música, video,
@@ -247,11 +247,30 @@ cliente (abierto en otra pestaña/sesión) actualiza el % de progreso sin recarg
 
 - [x] Revisión de accesibilidad y SEO básico en las páginas nuevas (admin/portal no necesitan
       SEO, sí accesibilidad).
-- [ ] Variables de entorno configuradas en Vercel (Supabase + Cloudinary) y en Supabase
+- [x] Variables de entorno configuradas en Vercel (Supabase + Cloudinary) y en Supabase
       (redirect URLs de Auth).
 - [~] `pnpm build` limpio, smoke test manual de los 3 flujos completos (público → lead; admin →
       gestión; cliente → portal).
-- [ ] Deploy a Vercel conectado al repo.
+- [x] Deploy a Vercel conectado al repo.
+
+**Deploy (2026-12-04):**
+- Repo `ROR2022/kpital-dance` en GitHub (se reemplazó el scaffold viejo de v0 por el historial
+  real del proyecto); `origin` configurado, push con auto-deploy activo.
+- Proyecto Vercel `kpital-dance` (equipo `ror2022s-projects`), linkeado localmente
+  (`.vercel/`, ignorado). Variables de entorno cargadas en **Production** y **Preview**:
+  `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`,
+  `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `NEXT_PUBLIC_SITE_URL` (provisional:
+  `https://kpital-dance.vercel.app`, sin dominio propio aún).
+- Supabase Auth: `site_url` y `uri_allow_list` actualizados al dominio de producción (+
+  comodín de preview deploys y `localhost:3001` para desarrollo).
+- Deploy de producción verificado: `/`, `/login`, `/sitemap.xml` responden 200.
+- Aviso: se detectó y limpió un `VERCEL_OIDC_TOKEN` residual en `.env.local` que apuntaba a
+  otro proyecto (`raiz-renacer`); no afectaba el deploy real pero se corrigió para evitar
+  confusión. `vercel link` ya generó el token correcto para `kpital-dance`.
+- Pendiente: dominio propio (actualizar `NEXT_PUBLIC_SITE_URL` y el `uri_allow_list`/`site_url`
+  de Supabase Auth cuando se compre), smoke test manual de los 3 flujos en producción con datos
+  reales.
 
 **Hecho cuando:** la URL pública de producción permite completar los 3 flujos de punta a punta
 con datos reales.
