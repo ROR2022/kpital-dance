@@ -124,6 +124,23 @@ registradas para cuando se necesiten):**
 - Ninguna de estas tres se ha usado aún en este proyecto; viven solo en `.env.local`
   (gitignored), no en el repo ni en la config de Supabase.
 
+**Nueva función la misma sesión: página "Mi perfil" (commit `80504e6`).** Hasta ahora ningún
+usuario (admin/instructor/cliente) tenía forma de ver/editar sus propios datos ni cambiar su
+contraseña estando logueado (`/actualizar-password` solo era alcanzable vía el enlace de
+recuperación por correo).
+- Nueva ruta `/perfil` (sin candado de rol en `proxy.ts`, se protege a sí misma igual que
+  `/actualizar-password`): muestra rol + email, permite editar `full_name`/`phone` y cambiar
+  contraseña (reusa `PasswordInput`).
+- Enlace "Mi perfil" visible en todo momento en los 3 layouts (admin, instructor, portal), junto
+  al botón de cerrar sesión — antes no existía ningún acceso a esta función.
+- Migración `0015_profile_self_update.sql`: `revoke update on profiles from authenticated` +
+  `grant update (full_name, phone)` + policy `self_update_own_profile` — un usuario puede
+  actualizar su propio nombre/teléfono pero **no su `role`** (seguridad a nivel de columna, no
+  solo de fila). Verificado con un usuario de prueba desechable vía REST: PATCH de
+  `full_name/phone` → `200`; PATCH de `role` → `403 permission denied` (como se esperaba).
+  Las escrituras existentes del admin sobre `profiles` ya usaban `service_role` (bypass de RLS),
+  así que este cambio no afecta ninguna función existente.
+
 **Pendiente para la próxima sesión:**
 - Siguen pendientes los puntos de la sesión anterior (precios de paquetes, leaked password
   protection, dominio propio).
