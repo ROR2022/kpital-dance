@@ -30,27 +30,44 @@ entorno y Supabase Auth configurados; ver detalle en Fase 7 más abajo).
 
 ## Cierre de sesión (2026-12-05)
 
-**Bug corregido: "Olvidé mi contraseña" fallaba con "enlace inválido o expiró"** (commit
-`f8a942b`, pusheado a `main`, Vercel desplegará solo): diagnosticado con `query_logs` de Auth en
-producción — el primer clic sí verificaba el token (`login`, 303), pero clics/pre-visitas
-posteriores (una desde una IP de infraestructura de Google, típica de escáneres de seguridad de
-Gmail/Outlook) fallaban con `"One-time token not found"`. Causa: `app/auth/confirm/route.ts`
-verificaba el token (`verifyOtp`) directo en el **GET**, así que cualquier pre-visita automática
-del enlace por un escáner de correo quemaba el token de un solo uso antes de que la persona
-real le diera clic. **Fix:** se reemplazó el route handler por una página intermedia
-(`app/auth/confirm/page.tsx`, "Confirma tu acceso" con un botón) + Server Action
-(`app/auth/confirm/actions.ts#confirmRecoveryLink`) que solo verifica el token cuando el usuario
-hace clic real — el GET ya no consume nada. Patrón recomendado por Supabase para evitar que
-escáneres de correo invaliden enlaces de un solo uso.
+**Bug corregido (causa raíz real): "Olvidé mi contraseña" siempre terminaba en "enlace inválido
+o expiró"**, para TODOS los usuarios, no solo por doble clic. Encontrado con una prueba E2E
+contra producción (link real generado con la Admin API de Supabase + `curl` paso a paso) después
+de que el primer intento de fix (commit `f8a942b`: página de confirmación con botón en vez de
+verificar el token en el GET, para blindar contra pre-visitas de escáneres de correo) no
+resolviera el problema reportado.
 
-**UI: mostrar/ocultar contraseña** (mismo commit): nuevo `components/ui/password-input.tsx`
+**Causa real:** la plantilla de correo de "Reset password" seguía siendo la **plantilla por
+defecto de Supabase** (`{{ .ConfirmationURL }}`), nunca personalizada. Ese enlace apunta directo
+al endpoint `/verify` **de Supabase** (flujo implícito): Supabase verifica el token él mismo y
+redirige a nuestra app con la sesión en el **fragmento de la URL** (`#access_token=...`), que
+nunca llega al servidor (los fragmentos no se envían en la petición HTTP). Nuestra página
+`/auth/confirm` espera `token_hash`/`type` como **query params**, así que nunca los recibía y
+siempre cayéndo en "enlace inválido o expiró" — el primer fix (paso de confirmación) era correcto
+pero no bastaba, porque el verdadero cuello de botella era la plantilla del correo.
+
+**Fix aplicado (sin cambios de código, vía Management API de Supabase):** se reescribió
+`mailer_templates_recovery_content` para que el enlace use
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/actualizar-password`
+en vez de `{{ .ConfirmationURL }}`. De paso queda con texto en español y marca K'PITAL Dance (ya
+no es la plantilla genérica de Supabase) — resuelve también ese pendiente de la Fase 7.
+**Verificado de punta a punta contra producción:** correo (plantilla real) → `/auth/confirm`
+(token_hash correcto) → clic en "Continuar" → sesión creada (cookie) → `/actualizar-password`
+carga el formulario real, sin rebotar a `/login`.
+
+**UI: mostrar/ocultar contraseña** (commit `f8a942b`): nuevo `components/ui/password-input.tsx`
 (ícono de lucide-react) aplicado en `/login` y `/actualizar-password`.
 
+**Nota importante:** el cambio de plantilla de correo vive en la configuración de Supabase Auth
+(vía Management API), **no en el repositorio** — no hay migración ni commit que lo represente;
+si se reconfigura Supabase Auth desde cero (nuevo proyecto, `supabase db reset` de auth config,
+etc.) hay que volver a aplicar esta plantilla.
+
 **Pendiente para la próxima sesión:**
-- [ ] Verificar en producción (tras el deploy de Vercel) que el flujo completo de "Olvidé mi
-      contraseña" funciona de punta a punta con el nuevo paso de confirmación.
-- Siguen pendientes los puntos de la sesión anterior (plantilla de correo sin marca, precios de
-  paquetes, leaked password protection, dominio propio).
+- [ ] Confirmar con un correo real (bandeja de verdad, no solo `curl`) que el flujo completo se
+      ve bien y el correo llega formateado correctamente.
+- Siguen pendientes los puntos de la sesión anterior (precios de paquetes, leaked password
+  protection, dominio propio).
 
 **Hecho el 2026-12-04, además de las 7 fases (ambos en producción, build limpio, smoke test de
 rutas hecho con curl):**
