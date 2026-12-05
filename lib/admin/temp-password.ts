@@ -7,3 +7,9 @@ export function generateTempPassword() {
   const chunk = () => Array.from({ length: 4 }, () => alphabet[randomInt(alphabet.length)]).join('')
   return `${chunk()}-${chunk()}-${chunk()}`
 }
+
+/** null si la contraseña dictada por el admin es válida o si viene vacía (se autogenera). */
+export function validateTempPassword(raw: string): string | null {
+  if (!raw) return null
+  return raw.length >= 8 ? null : 'La contraseña debe tener al menos 8 caracteres.'
+}

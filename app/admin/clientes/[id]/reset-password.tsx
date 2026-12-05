@@ -3,12 +3,13 @@
 import { KeyRound } from 'lucide-react'
 import { useActionState } from 'react'
 import { FormMessage, SubmitButton } from '@/components/admin/form-controls'
+import { TempPasswordField } from '@/components/admin/temp-password-field'
 import type { FormState } from '@/lib/admin/form-parse'
 import { resetClientPassword } from '../actions'
 
 export function ResetPassword({ clientId, email }: { clientId: string; email: string }) {
   const [state, formAction] = useActionState(
-    async () => resetClientPassword(clientId),
+    async (_prev: FormState & { password?: string }, formData: FormData) => resetClientPassword(clientId, formData),
     {} as FormState & { password?: string }
   )
 
@@ -26,12 +27,16 @@ export function ResetPassword({ clientId, email }: { clientId: string; email: st
           <span className="block font-sans text-xs text-muted-foreground">Compártela con el cliente; no se volverá a mostrar.</span>
         </p>
       ) : (
-        <SubmitButton variant="outline" size="sm" className="w-fit" pendingLabel="Generando…">
-          <KeyRound aria-hidden="true" />
-          Nueva contraseña temporal
-        </SubmitButton>
+        <>
+          <TempPasswordField error={state.errors?.password} />
+          <SubmitButton variant="outline" size="sm" className="w-fit" pendingLabel="Generando…">
+            <KeyRound aria-hidden="true" />
+            Nueva contraseña temporal
+          </SubmitButton>
+        </>
       )}
       <FormMessage message={state.message} />
     </form>
   )
 }
+

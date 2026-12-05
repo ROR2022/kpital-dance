@@ -121,6 +121,24 @@ en el historial para eliminar el drift, sin volver a ejecutar el SQL (ya estaba 
   pierde la cuenta); al promover alguien a instructor se le crea una ficha nueva en blanco.
 - Componente `CredentialsReveal` extraído de `instructor-access.tsx` para reusarlo también aquí.
 
+**Además (2026-12-04): contraseña manual al crear/restablecer + "Olvidé mi contraseña"**
+- En los 4 puntos donde el admin generaba una contraseña temporal automática (alta en
+  `/admin/usuarios`, alta de cliente+evento en `/admin/clientes/nuevo`, alta de cuenta de
+  instructor y los 3 "Nueva contraseña temporal") ahora puede dictarla él mismo: un checkbox
+  "Generar automáticamente" (marcado por defecto) con un campo opcional debajo; si lo deja
+  vacío se autogenera como antes, si escribe una se valida un mínimo de 8 caracteres
+  (`lib/admin/temp-password.ts#validateTempPassword`, componente compartido
+  `components/admin/temp-password-field.tsx`).
+- Nuevo flujo self-service "¿Olvidaste tu contraseña?" para los 3 roles (admin/instructor/
+  cliente), sin pasar por el admin: link en `/login` → `/recuperar-password` (pide el correo,
+  `supabase.auth.resetPasswordForEmail`) → el correo lleva a `/auth/confirm` (Route Handler que
+  verifica el token con `verifyOtp` y deja la sesión en cookies) → `/actualizar-password`
+  (define la nueva contraseña con `supabase.auth.updateUser` y redirige según su rol). Rutas
+  públicas, no pasan por el middleware de `/admin`, `/portal`, `/instructor`. El
+  `uri_allow_list` de Supabase Auth ya cubre `/auth/confirm` (wildcard `/**` del dominio).
+- `lib/role-redirect.ts`: mapeo rol→ruta extraído de `/login` para reusarlo en
+  `/actualizar-password` sin duplicarlo.
+
 ---
 
 ## Fase 0 — Saneamiento del scaffold actual

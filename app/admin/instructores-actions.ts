@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/auth'
 import { describeDbError, type FormState } from '@/lib/admin/form-parse'
-import { generateTempPassword } from '@/lib/admin/temp-password'
+import { generateTempPassword, validateTempPassword } from '@/lib/admin/temp-password'
 import { createServiceClient } from '@/lib/supabase/admin'
 
 export interface InstructorAccessState extends FormState {
@@ -38,7 +38,11 @@ export async function createInstructorAccount(
   if (!instructor) return { values, message: 'El instructor ya no existe.' }
   if (instructor.profile_id) return { values, message: 'Este instructor ya tiene cuenta de acceso.' }
 
-  const password = generateTempPassword()
+  const passwordRaw = String(formData.get('password') ?? '').trim()
+  const passwordError = validateTempPassword(passwordRaw)
+  if (passwordError) return { values, errors: { password: passwordError } }
+
+  const password = passwordRaw || generateTempPassword()
   const { data: created, error: userError } = await service.auth.admin.createUser({
     email,
     password,
@@ -71,13 +75,17 @@ export async function createInstructorAccount(
   return { ok: true, credentials: { email, password } }
 }
 
-export async function resetInstructorPassword(instructorId: string): Promise<InstructorAccessState> {
+export async function resetInstructorPassword(instructorId: string, formData: FormData): Promise<InstructorAccessState> {
   await requireAdmin()
   const { service, instructor } = await loadInstructor(instructorId)
   if (!instructor?.profile_id) return { message: 'Este instructor no tiene cuenta de acceso.' }
 
+  const passwordRaw = String(formData.get('password') ?? '').trim()
+  const passwordError = validateTempPassword(passwordRaw)
+  if (passwordError) return { errors: { password: passwordError } }
+
   const { data: account } = await service.auth.admin.getUserById(instructor.profile_id)
-  const password = generateTempPassword()
+  const password = passwordRaw || generateTempPassword()
   const { error } = await service.auth.admin.updateUserById(instructor.profile_id, { password })
   if (error) return { message: `No se pudo restablecer: ${error.message}` }
   return { ok: true, credentials: { email: account.user?.email ?? '', password } }

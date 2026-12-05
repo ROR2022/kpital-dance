@@ -4,6 +4,7 @@ import { KeyRound, UserMinus, UserPlus } from 'lucide-react'
 import { useActionState } from 'react'
 import { CredentialsReveal } from '@/components/admin/credentials-reveal'
 import { FormMessage, SubmitButton } from '@/components/admin/form-controls'
+import { TempPasswordField } from '@/components/admin/temp-password-field'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -32,7 +33,7 @@ export function InstructorAccess({
   const [state, formAction] = useActionState(
     async (prev: InstructorAccessState, formData: FormData): Promise<InstructorAccessState> => {
       const intent = formData.get('intent')
-      if (intent === 'reset') return resetInstructorPassword(instructorId)
+      if (intent === 'reset') return resetInstructorPassword(instructorId, formData)
       if (intent === 'revoke') return revokeInstructorAccess(instructorId)
       return createInstructorAccount(instructorId, prev, formData)
     },
@@ -72,6 +73,7 @@ export function InstructorAccess({
               Quitar acceso
             </Button>
           </div>
+          <TempPasswordField error={state.errors?.password} />
         </form>
       ) : (
         <form action={formAction} noValidate className="grid gap-3">
@@ -96,6 +98,7 @@ export function InstructorAccess({
               </p>
             )}
           </div>
+          <TempPasswordField error={state.errors?.password} />
           <SubmitButton name="intent" value="create" size="sm" className="w-fit" pendingLabel="Creando…">
             <UserPlus aria-hidden="true" />
             Crear cuenta de acceso

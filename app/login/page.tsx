@@ -1,6 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
+import { ROLE_REDIRECT } from '@/lib/role-redirect'
 
 const loginSchema = z.object({
   // trim/lowercase: al copiar el correo es fácil arrastrar un espacio o una mayúscula.
@@ -33,11 +35,7 @@ function describeAuthError(error: { status?: number; code?: string; message: str
   return `No se pudo iniciar sesión (${error.code ?? error.status}). Inténtalo de nuevo.`
 }
 
-const roleToPath: Record<string, string> = {
-  admin: '/admin',
-  client: '/portal',
-  instructor: '/instructor',
-}
+const roleToPath: Record<string, string> = ROLE_REDIRECT
 
 export default function LoginPage() {
   const router = useRouter()
@@ -127,6 +125,9 @@ export default function LoginPage() {
               {...register('password')}
             />
             <FieldError id="login-password-error" message={errors.password?.message} />
+            <Link href="/recuperar-password" className="text-xs text-muted-foreground underline underline-offset-4">
+              ¿Olvidaste tu contraseña?
+            </Link>
           </div>
 
           {formError && (

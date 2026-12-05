@@ -12,7 +12,7 @@ import {
   rehearsalFields,
   videoFields,
 } from '@/lib/admin/client-event-fields'
-import { generateTempPassword } from '@/lib/admin/temp-password'
+import { generateTempPassword, validateTempPassword } from '@/lib/admin/temp-password'
 import { describeDbError, type FormState, parseEntityForm } from '@/lib/admin/form-parse'
 import { createServiceClient } from '@/lib/supabase/admin'
 
@@ -56,6 +56,11 @@ export async function createClientEvent(
     if (raw.client_full_name.length < 3) errors.client_full_name = 'Escribe el nombre completo.'
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.client_email)) errors.client_email = 'Ingresa un correo válido.'
   }
+  const passwordRaw = String(formData.get('password') ?? '').trim()
+  if (mode === 'new') {
+    const passwordError = validateTempPassword(passwordRaw)
+    if (passwordError) errors.password = passwordError
+  }
   if (Object.keys(errors).length) return { errors, values: raw }
 
   let clientId = raw.client_id
@@ -63,7 +68,7 @@ export async function createClientEvent(
   const service = createServiceClient()
 
   if (mode === 'new') {
-    const password = generateTempPassword()
+    const password = passwordRaw || generateTempPassword()
     const email = raw.client_email.toLowerCase()
     const { data: created, error: userError } = await service.auth.admin.createUser({
       email,
@@ -147,14 +152,18 @@ export async function deleteClientEvent(eventId: string): Promise<FormState> {
   redirect('/admin/clientes')
 }
 
-export async function resetClientPassword(clientId: string): Promise<FormState & { password?: string }> {
+export async function resetClientPassword(clientId: string, formData: FormData): Promise<FormState & { password?: string }> {
   await requireAdmin()
   const service = createServiceClient()
 
   const { data: profile } = await service.from('profiles').select('role').eq('id', clientId).single()
   if (profile?.role !== 'client') return { message: 'Solo se puede restablecer la contraseña de clientes.' }
 
-  const password = generateTempPassword()
+  const passwordRaw = String(formData.get('password') ?? '').trim()
+  const passwordError = validateTempPassword(passwordRaw)
+  if (passwordError) return { errors: { password: passwordError } }
+
+  const password = passwordRaw || generateTempPassword()
   const { error } = await service.auth.admin.updateUserById(clientId, { password })
   if (error) return { message: `No se pudo restablecer: ${error.message}` }
   return { ok: true, password }

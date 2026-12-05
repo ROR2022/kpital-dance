@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/auth'
 import { describeDbError, type FormState } from '@/lib/admin/form-parse'
-import { generateTempPassword } from '@/lib/admin/temp-password'
+import { generateTempPassword, validateTempPassword } from '@/lib/admin/temp-password'
 import { isUserRole, ROLE_LABELS, type UserRole } from '@/lib/admin/user-roles'
 import { createServiceClient } from '@/lib/supabase/admin'
 
@@ -45,15 +45,19 @@ export async function createUserAccount(_prev: UserAccountState, formData: FormD
   const roleRaw = String(formData.get('role') ?? '')
   const values = { full_name: fullName, email, phone, role: roleRaw }
 
+  const passwordRaw = String(formData.get('password') ?? '').trim()
+
   const errors: Record<string, string> = {}
   if (fullName.length < 3) errors.full_name = 'Escribe el nombre completo.'
   if (!EMAIL_PATTERN.test(email)) errors.email = 'Ingresa un correo válido.'
   if (!isUserRole(roleRaw)) errors.role = 'Selecciona un rol válido.'
+  const passwordError = validateTempPassword(passwordRaw)
+  if (passwordError) errors.password = passwordError
   if (Object.keys(errors).length) return { errors, values }
   const role = roleRaw as UserRole
 
   const service = createServiceClient()
-  const password = generateTempPassword()
+  const password = passwordRaw || generateTempPassword()
   const { data: created, error: userError } = await service.auth.admin.createUser({
     email,
     password,
@@ -133,13 +137,17 @@ export async function changeUserRole(userId: string, _prev: UserAccountState, fo
 
 // ───────────────────────── Restablecer contraseña ─────────────────────────
 
-export async function resetUserPassword(userId: string): Promise<UserAccountState> {
+export async function resetUserPassword(userId: string, formData: FormData): Promise<UserAccountState> {
   await requireAdmin()
   const service = createServiceClient()
   const { data: account } = await service.auth.admin.getUserById(userId)
   if (!account.user) return { message: 'Esta cuenta ya no existe.' }
 
-  const password = generateTempPassword()
+  const passwordRaw = String(formData.get('password') ?? '').trim()
+  const passwordError = validateTempPassword(passwordRaw)
+  if (passwordError) return { errors: { password: passwordError } }
+
+  const password = passwordRaw || generateTempPassword()
   const { error } = await service.auth.admin.updateUserById(userId, { password })
   if (error) return { message: `No se pudo restablecer: ${error.message}` }
 

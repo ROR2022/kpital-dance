@@ -5,6 +5,7 @@ import { useActionState } from 'react'
 import { createUserAccount, type UserAccountState } from '@/app/admin/usuarios/actions'
 import { CredentialsReveal } from '@/components/admin/credentials-reveal'
 import { FormMessage, NativeSelect, SubmitButton } from '@/components/admin/form-controls'
+import { TempPasswordField } from '@/components/admin/temp-password-field'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -106,6 +107,8 @@ export function NewUserForm({ siteUrl }: { siteUrl: string }) {
           disponible para elegirlo al crear un evento.
         </p>
       </div>
+
+      <TempPasswordField error={state.errors?.password} />
 
       <SubmitButton className="w-fit" pendingLabel="Creando…">
         Crear usuario

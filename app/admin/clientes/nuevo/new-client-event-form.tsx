@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useActionState, useState } from 'react'
 import { FormField } from '@/components/admin/entity-form'
 import { FormMessage, SubmitButton } from '@/components/admin/form-controls'
+import { TempPasswordField } from '@/components/admin/temp-password-field'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { clientEventFields } from '@/lib/admin/client-event-fields'
 import type { FieldConfig, FieldOption } from '@/lib/admin/entities'
@@ -96,6 +97,9 @@ export function NewClientEventForm({ clients, packageOptions, initialValues, sit
             <p className="text-xs text-muted-foreground sm:col-span-2">
               Se genera una contraseña temporal que verás una sola vez al guardar, para enviársela al cliente.
             </p>
+            <div className="sm:col-span-2">
+              <TempPasswordField error={state.errors?.password} />
+            </div>
           </div>
         )}
       </fieldset>

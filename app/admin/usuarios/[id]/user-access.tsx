@@ -5,6 +5,7 @@ import { useActionState } from 'react'
 import { changeUserRole, resetUserPassword, revokeUserAccess, type UserAccountState } from '@/app/admin/usuarios/actions'
 import { CredentialsReveal } from '@/components/admin/credentials-reveal'
 import { FormMessage, NativeSelect, SubmitButton } from '@/components/admin/form-controls'
+import { TempPasswordField } from '@/components/admin/temp-password-field'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { ROLE_OPTIONS, type UserRole } from '@/lib/admin/user-roles'
@@ -35,7 +36,7 @@ export function UserAccess({
   const [state, formAction] = useActionState(
     async (prev: UserAccountState, formData: FormData): Promise<UserAccountState> => {
       const intent = formData.get('intent')
-      if (intent === 'reset') return resetUserPassword(userId)
+      if (intent === 'reset') return resetUserPassword(userId, formData)
       if (intent === 'revoke') return revokeUserAccess(userId)
       return changeUserRole(userId, prev, formData)
     },
@@ -98,6 +99,10 @@ export function UserAccess({
               Quitar acceso
             </Button>
           </div>
+          <TempPasswordField error={state.errors?.password} />
+          <p className="text-xs text-muted-foreground">
+            La contraseña temporal solo se usa con «Nueva contraseña temporal».
+          </p>
         </form>
       )}
 
