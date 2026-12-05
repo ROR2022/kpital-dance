@@ -63,7 +63,30 @@ carga el formulario real, sin rebotar a `/login`.
 si se reconfigura Supabase Auth desde cero (nuevo proyecto, `supabase db reset` de auth config,
 etc.) hay que volver a aplicar esta plantilla.
 
+**Bug nuevo encontrado y corregido el mismo día: "no me llega el correo de recuperación"**
+(commit `796f844`). Diagnosticado con `query_logs` de Auth: el endpoint `/recover` respondía
+`429 over_email_send_rate_limit` repetidas veces (tanto el cooldown de 1 solicitud por minuto
+por correo, como el límite global `rate_limit_email_sent` del proyecto, que es muy bajo). El
+código de `recuperar-password` **ignoraba a propósito el resultado de `resetPasswordForEmail`**
+(para no revelar si un correo tiene cuenta) y siempre mostraba "revisa tu correo", así que un
+usuario que pedía el enlace más de una vez por minuto veía el mensaje de éxito aunque Supabase
+nunca enviara nada. **Fix:** ahora se distingue específicamente el error 429/
+`over_email_send_rate_limit` (no revela si la cuenta existe, es un límite de infraestructura) y
+se muestra "ya se envió un enlace hace poco, espera unos minutos" en vez del mensaje genérico de
+éxito.
+
+**Causa raíz de fondo, aún sin resolver (requiere decisión del negocio):** el proyecto no tiene
+SMTP propio configurado (`smtp_host` vacío) — usa el mailer por defecto de Supabase, que trae un
+límite muy bajo (`rate_limit_email_sent = 2`, de las más bajas) y que **Supabase marca
+explícitamente como "no apto para producción"** (baja entregabilidad, puede caer en spam).
+Mientras no se configure un proveedor SMTP transaccional (p. ej. Resend, Postmark, SendGrid —
+requiere que @ROR2022 cree la cuenta y dé la API key) el límite de 2 correos/hora seguirá
+golpeando a usuarios reales en días con varias solicitudes de recuperación.
+
 **Pendiente para la próxima sesión:**
+- [ ] **Configurar SMTP propio en Supabase Auth** (proveedor transaccional a elegir: Resend,
+      Postmark, etc.) para subir el límite de envío y mejorar entregabilidad — pendiente de que
+      el usuario cree la cuenta/API key.
 - [ ] Confirmar con un correo real (bandeja de verdad, no solo `curl`) que el flujo completo se
       ve bien y el correo llega formateado correctamente.
 - Siguen pendientes los puntos de la sesión anterior (precios de paquetes, leaked password
