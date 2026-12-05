@@ -11,6 +11,7 @@ import { Monogram } from '@/components/layout/brand-mark'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PasswordInput } from '@/components/ui/password-input'
 import { createClient } from '@/lib/supabase/client'
 import { ROLE_REDIRECT } from '@/lib/role-redirect'
 
@@ -116,9 +117,8 @@ export default function LoginPage() {
 
           <div className="grid gap-2">
             <Label htmlFor="login-password">Contraseña</Label>
-            <Input
+            <PasswordInput
               id="login-password"
-              type="password"
               autoComplete="current-password"
               aria-invalid={errors.password ? true : undefined}
               aria-describedby={errors.password ? 'login-password-error' : undefined}

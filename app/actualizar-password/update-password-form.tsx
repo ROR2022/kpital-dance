@@ -8,8 +8,8 @@ import { z } from 'zod'
 import { FieldError } from '@/components/forms/field-error'
 import { Monogram } from '@/components/layout/brand-mark'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PasswordInput } from '@/components/ui/password-input'
 import { ROLE_REDIRECT } from '@/lib/role-redirect'
 import { createClient } from '@/lib/supabase/client'
 
@@ -78,9 +78,8 @@ export function UpdatePasswordForm() {
         >
           <div className="grid gap-2">
             <Label htmlFor="new-password">Nueva contraseña</Label>
-            <Input
+            <PasswordInput
               id="new-password"
-              type="password"
               autoComplete="new-password"
               aria-invalid={errors.password ? true : undefined}
               aria-describedby={errors.password ? 'new-password-error' : undefined}
@@ -91,9 +90,8 @@ export function UpdatePasswordForm() {
 
           <div className="grid gap-2">
             <Label htmlFor="confirm-password">Confirma la contraseña</Label>
-            <Input
+            <PasswordInput
               id="confirm-password"
-              type="password"
               autoComplete="new-password"
               aria-invalid={errors.confirmPassword ? true : undefined}
               aria-describedby={errors.confirmPassword ? 'confirm-password-error' : undefined}
