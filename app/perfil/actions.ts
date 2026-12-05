@@ -14,7 +14,8 @@ export async function updateOwnProfile(_prevState: FormState, formData: FormData
 
   const fullName = String(formData.get('full_name') ?? '').trim()
   const phone = String(formData.get('phone') ?? '').trim()
-  const values = { full_name: fullName, phone }
+  const avatarUrl = String(formData.get('avatar_url') ?? '').trim()
+  const values = { full_name: fullName, phone, avatar_url: avatarUrl }
 
   if (!fullName) {
     return { values, errors: { full_name: 'El nombre no puede estar vacío.' } }
@@ -22,7 +23,7 @@ export async function updateOwnProfile(_prevState: FormState, formData: FormData
 
   const { error } = await supabase
     .from('profiles')
-    .update({ full_name: fullName, phone: phone || null })
+    .update({ full_name: fullName, phone: phone || null, avatar_url: avatarUrl || null })
     .eq('id', user.id)
 
   if (error) {

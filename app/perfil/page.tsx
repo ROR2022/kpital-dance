@@ -17,7 +17,7 @@ export default async function PerfilPage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, full_name, phone')
+    .select('role, full_name, phone, avatar_url')
     .eq('id', user.id)
     .single()
   if (!profile) redirect('/login')
@@ -48,7 +48,11 @@ export default async function PerfilPage() {
               {isUserRole(profile.role) ? ROLE_LABELS[profile.role] : profile.role} · {user.email}
             </p>
           </div>
-          <ProfileForm fullName={profile.full_name ?? ''} phone={profile.phone ?? ''} />
+          <ProfileForm
+            fullName={profile.full_name ?? ''}
+            phone={profile.phone ?? ''}
+            avatarUrl={profile.avatar_url}
+          />
         </section>
 
         <section className="grid gap-4 rounded-lg border border-border p-6">

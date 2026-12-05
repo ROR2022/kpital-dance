@@ -1,8 +1,9 @@
-import { LogOut, User } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Monogram, Wordmark } from '@/components/layout/brand-mark'
 import { Button } from '@/components/ui/button'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import { requireClient } from '@/lib/portal/auth'
 import { signOut } from '../auth-actions'
 
@@ -27,10 +28,10 @@ export default async function PortalLayout({ children }: { children: React.React
             {firstName && <span className="hidden text-sm text-muted-foreground sm:inline">Hola, {firstName}</span>}
             <Link
               href="/perfil"
-              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
               aria-label="Mi perfil"
             >
-              <User aria-hidden="true" className="size-4" />
+              <UserAvatar name={profile.full_name} url={profile.avatar_url} size="sm" />
               <span className="hidden sm:inline">Mi perfil</span>
             </Link>
             <form action={signOut}>

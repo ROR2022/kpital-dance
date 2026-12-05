@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { AdminNav } from '@/components/admin/admin-nav'
 import { Monogram, Wordmark } from '@/components/layout/brand-mark'
 import { Button } from '@/components/ui/button'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import { requireAdmin } from '@/lib/admin/auth'
 import { signOut } from '../auth-actions'
 
@@ -38,9 +39,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <AdminNav />
         </div>
         <div className="grid gap-1 border-t border-border px-3 py-4">
-          <p className="truncate px-3 text-xs text-muted-foreground" title={user.email}>
-            {profile.full_name ?? user.email}
-          </p>
+          <div className="flex items-center gap-3 px-3 pb-1">
+            <UserAvatar name={profile.full_name} url={profile.avatar_url} size="sm" />
+            <p className="truncate text-xs text-muted-foreground" title={user.email}>
+              {profile.full_name ?? user.email}
+            </p>
+          </div>
           <Link
             href="/perfil"
             className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"

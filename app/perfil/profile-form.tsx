@@ -8,15 +8,17 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { FormState } from '@/lib/admin/form-parse'
 import { updateOwnProfile } from './actions'
+import { AvatarField } from './avatar-field'
 
 interface ProfileFormProps {
   fullName: string
   phone: string
+  avatarUrl: string | null
 }
 
-export function ProfileForm({ fullName, phone }: ProfileFormProps) {
+export function ProfileForm({ fullName, phone, avatarUrl }: ProfileFormProps) {
   const [state, formAction] = useActionState(updateOwnProfile, {} as FormState)
-  const values = state.values ?? { full_name: fullName, phone }
+  const values = state.values ?? { full_name: fullName, phone, avatar_url: avatarUrl ?? '' }
 
   return (
     <form action={formAction} noValidate className="grid gap-4">
@@ -27,6 +29,8 @@ export function ProfileForm({ fullName, phone }: ProfileFormProps) {
           Datos guardados.
         </p>
       )}
+
+      <AvatarField name="avatar_url" defaultValue={values.avatar_url} displayName={values.full_name} />
 
       <div className="grid gap-2">
         <Label htmlFor="full_name">Nombre completo</Label>
