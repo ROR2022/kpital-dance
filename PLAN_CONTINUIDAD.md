@@ -105,6 +105,25 @@ Supabase (no hay cambio de código ni commit que lo represente):
 - Pendiente a futuro (no bloqueante): autenticar un dominio propio en Brevo cuando el proyecto
   compre uno, para mejorar entregabilidad más allá del remitente Gmail actual.
 
+**Credenciales de Brevo adicionales ya disponibles en `.env.local` (no usadas todavía, quedan
+registradas para cuando se necesiten):**
+- `BREVO_SMTP_KEY` / `SMTP_SERVER` / `SMTP_PORT` / `SMTP_LOGIN`: son las que ya están cargadas en
+  Supabase Auth (ver arriba) — solo sirven para enviar correo transaccional vía SMTP.
+- `BREVO_API_KEY` (`xkeysib-...`): es la **API key REST de Brevo** (API v3,
+  `https://api.brevo.com/v3`), distinta de la SMTP key. No se usa para enviar el correo de
+  recuperación de Supabase (eso va por SMTP), pero habilita funciones que el SMTP no cubre si en
+  el futuro se necesitan: enviar correo directamente desde código propio (p. ej. notificaciones
+  personalizadas, confirmaciones de reserva/clase) sin pasar por Supabase, gestionar
+  contactos/listas, plantillas, o ver estadísticas de entrega/aperturas.
+- `BREVO_MCP_API_KEY`: es la `BREVO_API_KEY` anterior empaquetada en base64 como
+  `{"api_key":"xkeysib-..."}` — formato que usan los conectores de servidor MCP de Brevo. Permite
+  (si se registra un servidor MCP `brevo` o `supabase-style` en `.mcp.json`/`mcp-config.json`,
+  siguiendo la misma convención de nombrado único por proyecto ya usada con Supabase) operar
+  Brevo (contactos, campañas, estadísticas de envío) directamente desde la sesión del agente, sin
+  tener que hacer llamadas HTTP manuales a la API v3.
+- Ninguna de estas tres se ha usado aún en este proyecto; viven solo en `.env.local`
+  (gitignored), no en el repo ni en la config de Supabase.
+
 **Pendiente para la próxima sesión:**
 - Siguen pendientes los puntos de la sesión anterior (precios de paquetes, leaked password
   protection, dominio propio).
