@@ -1,4 +1,4 @@
-import { ExternalLink, LogOut } from 'lucide-react'
+import { ExternalLink, LogOut, User } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AdminNav } from '@/components/admin/admin-nav'
@@ -41,6 +41,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <p className="truncate px-3 text-xs text-muted-foreground" title={user.email}>
             {profile.full_name ?? user.email}
           </p>
+          <Link
+            href="/perfil"
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <User aria-hidden="true" className="size-4" />
+            Mi perfil
+          </Link>
           <Link
             href="/"
             target="_blank"

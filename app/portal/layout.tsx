@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react'
+import { LogOut, User } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Monogram, Wordmark } from '@/components/layout/brand-mark'
@@ -25,6 +25,14 @@ export default async function PortalLayout({ children }: { children: React.React
           </Link>
           <div className="flex items-center gap-3">
             {firstName && <span className="hidden text-sm text-muted-foreground sm:inline">Hola, {firstName}</span>}
+            <Link
+              href="/perfil"
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+              aria-label="Mi perfil"
+            >
+              <User aria-hidden="true" className="size-4" />
+              <span className="hidden sm:inline">Mi perfil</span>
+            </Link>
             <form action={signOut}>
               <Button type="submit" variant="ghost" size="sm" className="text-muted-foreground">
                 <LogOut aria-hidden="true" />
