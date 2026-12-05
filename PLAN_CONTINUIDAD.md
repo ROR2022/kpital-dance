@@ -83,12 +83,29 @@ Mientras no se configure un proveedor SMTP transaccional (p. ej. Resend, Postmar
 requiere que @ROR2022 cree la cuenta y dé la API key) el límite de 2 correos/hora seguirá
 golpeando a usuarios reales en días con varias solicitudes de recuperación.
 
+**Resuelto en la misma sesión: SMTP propio configurado con Brevo (free, 300 correos/día).**
+Se evaluaron Resend, Brevo, SendGrid, AWS SES y Postmark — se eligió **Brevo** porque es el único
+que no exige dominio propio verificado para empezar a enviar a destinatarios arbitrarios (basta
+verificar el remitente, p. ej. una cuenta de Gmail, por clic); Resend sí lo exige y el proyecto
+aún no tiene dominio propio (`kpital-dance.vercel.app`). Configurado vía Management API de
+Supabase (no hay cambio de código ni commit que lo represente):
+- `smtp_host=smtp-relay.brevo.com`, `smtp_port="587"` (⚠️ la API de Supabase exige este campo
+  como **string**, no número), `smtp_user=c6e839001@smtp-brevo.com`, `smtp_pass=<SMTP key de
+  Brevo>`, `smtp_sender_name=K'PITAL Dance`, `smtp_admin_email=ramiroocampo838@gmail.com`
+  (remitente verificado en Brevo).
+- `rate_limit_email_sent` subido de `2` a `30` (el límite de 2/hora era un resabio del mailer
+  por defecto; con SMTP propio Brevo permite hasta 300/día ≈ 12.5/hora en promedio, 30/hora deja
+  margen para picos sin exponerse a abuso).
+- **Verificado de punta a punta en producción:** solicitud real a `/recover` (no
+  `admin/generate_link`, que no dispara el mailer real) → `200 OK` en ~920ms (consistente con un
+  envío SMTP real, no un rechazo instantáneo) → correo de K'PITAL Dance confirmado recibido en
+  **bandeja principal** (no spam) de `ramiroocampo838@gmail.com`.
+- Credenciales SMTP guardadas en `.env.local` (gitignored) y en la config de Supabase Auth —
+  **no viven en el repo**; si se reconfigura Supabase Auth desde cero hay que volver a cargarlas.
+- Pendiente a futuro (no bloqueante): autenticar un dominio propio en Brevo cuando el proyecto
+  compre uno, para mejorar entregabilidad más allá del remitente Gmail actual.
+
 **Pendiente para la próxima sesión:**
-- [ ] **Configurar SMTP propio en Supabase Auth** (proveedor transaccional a elegir: Resend,
-      Postmark, etc.) para subir el límite de envío y mejorar entregabilidad — pendiente de que
-      el usuario cree la cuenta/API key.
-- [ ] Confirmar con un correo real (bandeja de verdad, no solo `curl`) que el flujo completo se
-      ve bien y el correo llega formateado correctamente.
 - Siguen pendientes los puntos de la sesión anterior (precios de paquetes, leaked password
   protection, dominio propio).
 
