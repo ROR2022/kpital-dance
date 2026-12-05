@@ -20,6 +20,7 @@ type FormValues = z.infer<typeof schema>
 
 export function RecoverPasswordForm({ siteUrl, initialError }: { siteUrl: string; initialError?: string }) {
   const [sent, setSent] = useState(false)
+  const [rateLimitMessage, setRateLimitMessage] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -31,11 +32,21 @@ export function RecoverPasswordForm({ siteUrl, initialError }: { siteUrl: string
   })
 
   async function onSubmit(values: FormValues) {
+    setRateLimitMessage(null)
     const supabase = createClient()
-    await supabase.auth.resetPasswordForEmail(values.email, {
+    const { error } = await supabase.auth.resetPasswordForEmail(values.email, {
       redirectTo: `${siteUrl}/auth/confirm?next=/actualizar-password`,
     })
-    // Mensaje genérico siempre, exista o no el correo: no se revela quién tiene cuenta.
+
+    // Solo distinguimos el límite de envío de correos: es un error de infraestructura,
+    // no revela si la cuenta existe, y sin este aviso el usuario cree (erróneamente)
+    // que el correo sí se envió cuando en realidad Supabase lo rechazó.
+    if (error && (error.status === 429 || error.code === 'over_email_send_rate_limit')) {
+      setRateLimitMessage('Ya se envió un enlace a este correo hace poco. Espera unos minutos antes de solicitar otro.')
+      return
+    }
+
+    // Para cualquier otro caso, mensaje genérico siempre: no se revela quién tiene cuenta.
     setSent(true)
   }
 
@@ -55,6 +66,13 @@ export function RecoverPasswordForm({ siteUrl, initialError }: { siteUrl: string
         {sent ? (
           <div className="grid gap-4 rounded-lg border border-border bg-background p-6 text-center text-sm">
             <p>Si ese correo tiene una cuenta, te llegará un enlace para restablecer tu contraseña.</p>
+            <Link href="/login" className="text-primary underline underline-offset-4">
+              Volver a iniciar sesión
+            </Link>
+          </div>
+        ) : rateLimitMessage ? (
+          <div className="grid gap-4 rounded-lg border border-border bg-background p-6 text-center text-sm">
+            <p role="alert">{rateLimitMessage}</p>
             <Link href="/login" className="text-primary underline underline-offset-4">
               Volver a iniciar sesión
             </Link>
