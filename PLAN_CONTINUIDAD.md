@@ -141,6 +141,19 @@ recuperación por correo).
   Las escrituras existentes del admin sobre `profiles` ya usaban `service_role` (bypass de RLS),
   así que este cambio no afecta ninguna función existente.
 
+**Extensión la misma sesión: foto de perfil/avatar con Cloudinary (commit `e4f6699`).**
+- Migración `0016_profile_avatar.sql`: columna `profiles.avatar_url` + grant de columna
+  adicional (`avatar_url`) para `authenticated` — mismo mecanismo de seguridad que `full_name`/
+  `phone`, no abre la puerta a editar `role`.
+- `components/ui/user-avatar.tsx` (circular, cae a iniciales si no hay foto) y
+  `app/perfil/avatar-field.tsx` (sube a Cloudinary reusando el preset unsigned que ya usa el
+  admin en `lib/cloudinary.ts` — no se creó infraestructura nueva).
+- El avatar ahora se ve también junto al enlace "Mi perfil" en los 3 layouts, no solo dentro de
+  `/perfil`.
+- Regenerados `lib/supabase/database.types.ts` tras la migración (comando
+  `generate_typescript_types`, no editado a mano).
+- Verificado igual que el anterior: PATCH de `avatar_url` → `200`; `role` sigue bloqueado → `403`.
+
 **Pendiente para la próxima sesión:**
 - Siguen pendientes los puntos de la sesión anterior (precios de paquetes, leaked password
   protection, dominio propio).
