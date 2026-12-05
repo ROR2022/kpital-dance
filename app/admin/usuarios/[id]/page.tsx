@@ -14,7 +14,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
   const { supabase, user: actingUser } = await requireAdmin()
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, role, full_name, phone, created_at')
+    .select('id, role, full_name, phone, created_at, status')
     .eq('id', id)
     .maybeSingle()
   if (!profile) notFound()
@@ -35,6 +35,7 @@ export default async function UserDetailPage({ params }: { params: Promise<{ id:
           userId={id}
           role={profile.role as UserRole}
           phone={profile.phone}
+          status={profile.status}
           isSelf={id === actingUser.id}
           siteUrl={process.env.NEXT_PUBLIC_SITE_URL ?? ''}
         />

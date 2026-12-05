@@ -297,6 +297,56 @@ en el historial para eliminar el drift, sin volver a ejecutar el SQL (ya estaba 
 - `lib/role-redirect.ts`: mapeo rol→ruta extraído de `/login` para reusarlo en
   `/actualizar-password` sin duplicarlo.
 
+**Además (2026-12-05): auto-registro de cuentas con activación por admin**
+- Hasta ahora **toda** cuenta la creaba el admin a mano desde `/admin/usuarios` (`disable_signup`
+  estaba en `true` en el proyecto Supabase: el signup público ni siquiera estaba habilitado). Se
+  pidió que clientes e instructores puedan crear su propia cuenta, pero que quede **inactiva
+  hasta que un admin la active**; ningún usuario nuevo elige su rol, siempre nace `client`.
+- **Doble candado:** (1) confirmación de correo — ya obligatoria (`mailer_autoconfirm=false`),
+  sin cambios — y (2) activación manual del admin vía la nueva columna `profiles.status`
+  (`pendiente` | `activo` | `suspendido`, default `pendiente`).
+- Migración `0017_self_registration.sql`: agrega `profiles.status`, deja `activo` a todas las
+  filas existentes (nadie se queda bloqueado por el cambio), y crea un trigger
+  `on_auth_user_created` (`SECURITY DEFINER`) que inserta la fila en `profiles` automáticamente
+  al darse de alta en `auth.users`, siempre con `role='client'` y `status='pendiente'` — **no**
+  existe política RLS de `INSERT` en `profiles` para `authenticated`, así nadie puede crearse su
+  propia fila con otro rol vía API; la única vía es este trigger (en auto-registro) o el `upsert`
+  con `service_role` del admin (alta manual, que de inmediato pone `status='activo'`).
+  `status`/`role` **no** tienen grant de columna para `authenticated` (igual que ya pasaba con
+  `role`): un usuario nunca puede auto-activarse ni auto-ascender su propio perfil.
+- Se habilitó `disable_signup=false` en la config de Auth del proyecto (antes bloqueaba
+  `supabase.auth.signUp()` a nivel de proyecto, independiente de cualquier código de la app).
+- Nueva página pública `/registro` (sin selector de rol): nombre, correo, teléfono opcional y
+  contraseña con el mismo `PasswordInput` de mostrar/ocultar; llama a `supabase.auth.signUp` con
+  `full_name`/`phone` en `user_metadata` para que el trigger los copie a `profiles`. Enlace
+  "Crea tu cuenta" agregado en `/login`.
+- Nueva página `/cuenta-pendiente`: a donde se redirige a cualquier usuario autenticado cuyo
+  `status` no sea `activo` (mensaje distinto para `pendiente` vs `suspendido`), con botón para
+  cerrar sesión. Si su cuenta ya está activa, se le reenvía directo a su área por rol.
+- Candado de `status` añadido en las **tres capas** de protección existentes: `proxy.ts`
+  (middleware, ahora también consulta `status` junto con `role`), los tres `require*()`
+  (`lib/admin/auth.ts`, `lib/portal/auth.ts`, `lib/instructor/auth.ts`) y el propio `/login`
+  (si el perfil no está `activo`, redirige a `/cuenta-pendiente` en vez de al área del rol).
+- `/admin/usuarios`: nueva columna "Estado" con badge y acción rápida "Activar" por fila para
+  cuentas `pendiente`; en `/admin/usuarios/[id]` se agregó el mismo badge y un botón "Activar
+  cuenta" (nuevo `activateUser` Server Action, mismo patrón `intent` que rol/reset/revoke). El
+  alta manual del admin (`createUserAccount`) pasó de `.insert()` a `.upsert()` con
+  `status: 'activo'` explícito, porque el trigger ya crea la fila `pendiente` primero al llamar
+  `admin.createUser()`; así las altas manuales siguen quedando activas de inmediato.
+- Regenerados `lib/supabase/database.types.ts` tras la migración.
+- **Verificado E2E con usuario desechable** (signup real vía `/auth/v1/signup`, limpiado al
+  final): la fila en `profiles` se crea con `role='client'`, `status='pendiente'` y
+  `full_name`/`phone` tomados del metadata; activación simulada vía SQL deja `status='activo'`;
+  borrar el usuario de `auth.users` elimina en cascada su `profiles`. Build (`pnpm build`)
+  limpio con las 32 rutas, incluidas `/registro` y `/cuenta-pendiente`.
+
+**Pendiente para la próxima sesión:**
+- Commitear y pushear esta funcionalidad (migración, código, tipos regenerados, este log).
+- Probar en producción el flujo completo con un correo real: `/registro` → confirmar correo →
+  `/cuenta-pendiente` → admin activa desde `/admin/usuarios` → el usuario puede entrar.
+- Sigue pendiente lo de Fase 7: precios/"incluye" de paquetes, leaked password protection
+  (plan Pro), dominio propio.
+
 ---
 
 ## Fase 0 — Saneamiento del scaffold actual

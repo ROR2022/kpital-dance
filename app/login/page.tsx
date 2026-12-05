@@ -68,7 +68,7 @@ export default function LoginPage() {
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role, status')
       .eq('id', data.user.id)
       .single()
 
@@ -76,6 +76,12 @@ export default function LoginPage() {
       console.error('[login] no se pudo leer el perfil', profileError)
       await supabase.auth.signOut() // no dejar una sesión a medias sin perfil
       setFormError('No se encontró un perfil asociado a esta cuenta.')
+      return
+    }
+
+    if (profile.status !== 'activo') {
+      router.push('/cuenta-pendiente')
+      router.refresh()
       return
     }
 
@@ -140,6 +146,13 @@ export default function LoginPage() {
             {isSubmitting ? 'Ingresando…' : 'Ingresar'}
           </Button>
         </form>
+
+        <p className="text-center text-sm text-muted-foreground">
+          ¿Eres cliente o instructor y no tienes cuenta?{' '}
+          <Link href="/registro" className="underline underline-offset-4">
+            Crea tu cuenta
+          </Link>
+        </p>
       </div>
     </main>
   )

@@ -15,10 +15,11 @@ export async function requireInstructor() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role, full_name, avatar_url')
+    .select('role, full_name, avatar_url, status')
     .eq('id', user.id)
     .single()
   if (profile?.role !== 'instructor') redirect('/login')
+  if (profile.status !== 'activo') redirect('/cuenta-pendiente')
 
   return { supabase, user, profile }
 }

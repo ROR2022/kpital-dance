@@ -74,9 +74,12 @@ export async function createUserAccount(_prev: UserAccountState, formData: FormD
   }
   const userId = created.user.id
 
+  // upsert, no insert: el trigger `on_auth_user_created` ya creó la fila (role='client',
+  // status='pendiente') al llamar admin.createUser; aquí la sobreescribimos con lo que eligió
+  // el admin y la dejamos activa de inmediato (las altas manuales no pasan por aprobación).
   const { error: profileError } = await service
     .from('profiles')
-    .insert({ id: userId, role, full_name: fullName, phone: phone || null })
+    .upsert({ id: userId, role, full_name: fullName, phone: phone || null, status: 'activo' })
   if (profileError) {
     await service.auth.admin.deleteUser(userId)
     return { values, message: describeDbError(profileError) }
@@ -95,6 +98,17 @@ export async function createUserAccount(_prev: UserAccountState, formData: FormD
 
   revalidateUsers(userId)
   return { ok: true, credentials: { email, password } }
+}
+
+// ───────────────────────── Activar cuenta pendiente ─────────────────────────
+
+export async function activateUser(userId: string): Promise<UserAccountState> {
+  await requireAdmin()
+  const service = createServiceClient()
+  const { error } = await service.from('profiles').update({ status: 'activo' }).eq('id', userId)
+  if (error) return { message: describeDbError(error) }
+  revalidateUsers(userId)
+  return { ok: true }
 }
 
 // ───────────────────────── Cambiar rol ─────────────────────────

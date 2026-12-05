@@ -6,6 +6,7 @@ import { requireAdmin } from '@/lib/admin/auth'
 import { ROLE_LABELS, type UserRole } from '@/lib/admin/user-roles'
 import { formatDateTime } from '@/lib/format'
 import { createServiceClient } from '@/lib/supabase/admin'
+import { activateUser } from './actions'
 
 const ROLE_BADGE: Record<UserRole, 'on' | 'warn' | 'off'> = {
   admin: 'warn',
@@ -13,12 +14,27 @@ const ROLE_BADGE: Record<UserRole, 'on' | 'warn' | 'off'> = {
   client: 'off',
 }
 
+const ACCOUNT_STATUS_LABELS: Record<string, string> = {
+  activo: 'Activo',
+  pendiente: 'Pendiente',
+  suspendido: 'Suspendido',
+}
+
+const ACCOUNT_STATUS_BADGE: Record<string, 'on' | 'warn' | 'off'> = {
+  activo: 'on',
+  pendiente: 'warn',
+  suspendido: 'off',
+}
+
 export default async function UsersPage() {
   const { supabase } = await requireAdmin()
   const service = createServiceClient()
 
   const [{ data: profiles }, { data: usersPage }] = await Promise.all([
-    supabase.from('profiles').select('id, role, full_name, phone, created_at').order('created_at', { ascending: false }),
+    supabase
+      .from('profiles')
+      .select('id, role, full_name, phone, created_at, status')
+      .order('created_at', { ascending: false }),
     service.auth.admin.listUsers({ perPage: 1000 }),
   ])
 
@@ -56,6 +72,9 @@ export default async function UsersPage() {
                   Rol
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
+                  Estado
+                </th>
+                <th scope="col" className="px-4 py-3 font-medium">
                   Teléfono
                 </th>
                 <th scope="col" className="px-4 py-3 font-medium">
@@ -78,6 +97,28 @@ export default async function UsersPage() {
                     <StatusBadge tone={ROLE_BADGE[row.role as UserRole]}>
                       {ROLE_LABELS[row.role as UserRole] ?? row.role}
                     </StatusBadge>
+                  </td>
+                  <td className="px-4 py-3 align-middle">
+                    <div className="flex items-center gap-2">
+                      <StatusBadge tone={ACCOUNT_STATUS_BADGE[row.status] ?? 'off'}>
+                        {ACCOUNT_STATUS_LABELS[row.status] ?? row.status}
+                      </StatusBadge>
+                      {row.status === 'pendiente' && (
+                        <form
+                          action={async () => {
+                            'use server'
+                            await activateUser(row.id)
+                          }}
+                        >
+                          <button
+                            type="submit"
+                            className="text-xs font-medium text-primary underline underline-offset-4 hover:no-underline"
+                          >
+                            Activar
+                          </button>
+                        </form>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3 align-middle text-muted-foreground">{row.phone ?? '—'}</td>
                   <td className="px-4 py-3 align-middle text-muted-foreground">

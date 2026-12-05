@@ -469,6 +469,7 @@ export type Database = {
           id: string
           phone: string | null
           role: string
+          status: string
         }
         ComputedFields: never
         Insert: {
@@ -478,6 +479,7 @@ export type Database = {
           id: string
           phone?: string | null
           role: string
+          status?: string
         }
         Update: {
           avatar_url?: string | null
@@ -486,6 +488,7 @@ export type Database = {
           id?: string
           phone?: string | null
           role?: string
+          status?: string
         }
         Relationships: []
       }

@@ -35,12 +35,15 @@ export async function proxy(request: NextRequest) {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role')
+      .select('role, status')
       .eq('id', user.id)
       .single()
 
     if (profile?.role !== guardedPrefixes[matchedPrefix]) {
       return NextResponse.redirect(new URL('/login', request.url))
+    }
+    if (profile.status !== 'activo') {
+      return NextResponse.redirect(new URL('/cuenta-pendiente', request.url))
     }
   }
 

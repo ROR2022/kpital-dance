@@ -2,9 +2,16 @@
 
 import { KeyRound, UserMinus } from 'lucide-react'
 import { useActionState } from 'react'
-import { changeUserRole, resetUserPassword, revokeUserAccess, type UserAccountState } from '@/app/admin/usuarios/actions'
+import {
+  activateUser,
+  changeUserRole,
+  resetUserPassword,
+  revokeUserAccess,
+  type UserAccountState,
+} from '@/app/admin/usuarios/actions'
 import { CredentialsReveal } from '@/components/admin/credentials-reveal'
 import { FormMessage, NativeSelect, SubmitButton } from '@/components/admin/form-controls'
+import { StatusBadge } from '@/components/admin/page-header'
 import { TempPasswordField } from '@/components/admin/temp-password-field'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -20,16 +27,30 @@ const ROLE_CONFIRM: Record<UserRole, string> = {
   client: '¿Cambiar a cliente? Si era instructor, su ficha se conserva pero queda sin cuenta vinculada.',
 }
 
+const ACCOUNT_STATUS_LABELS: Record<string, string> = {
+  activo: 'Activo',
+  pendiente: 'Pendiente de activación',
+  suspendido: 'Suspendido',
+}
+
+const ACCOUNT_STATUS_BADGE: Record<string, 'on' | 'warn' | 'off'> = {
+  activo: 'on',
+  pendiente: 'warn',
+  suspendido: 'off',
+}
+
 export function UserAccess({
   userId,
   role,
   phone,
+  status,
   isSelf,
   siteUrl,
 }: {
   userId: string
   role: UserRole
   phone: string | null
+  status: string
   isSelf: boolean
   siteUrl: string
 }) {
@@ -38,6 +59,7 @@ export function UserAccess({
       const intent = formData.get('intent')
       if (intent === 'reset') return resetUserPassword(userId, formData)
       if (intent === 'revoke') return revokeUserAccess(userId)
+      if (intent === 'activate') return activateUser(userId)
       return changeUserRole(userId, prev, formData)
     },
     {}
@@ -49,11 +71,27 @@ export function UserAccess({
       <FormMessage message={state.message} />
 
       <dl className="grid gap-1 text-sm">
+        <div className="flex items-center gap-2">
+          <dt className="text-muted-foreground">Estado de la cuenta:</dt>
+          <dd>
+            <StatusBadge tone={ACCOUNT_STATUS_BADGE[status] ?? 'off'}>
+              {ACCOUNT_STATUS_LABELS[status] ?? status}
+            </StatusBadge>
+          </dd>
+          {status === 'pendiente' && (
+            <form action={formAction}>
+              <SubmitButton name="intent" value="activate" size="sm" variant="outline" pendingLabel="Activando…">
+                Activar cuenta
+              </SubmitButton>
+            </form>
+          )}
+        </div>
         <div className="flex gap-2">
           <dt className="text-muted-foreground">Teléfono:</dt>
           <dd>{phone ?? '—'}</dd>
         </div>
       </dl>
+
 
       {isSelf ? (
         <p className="text-sm text-muted-foreground">
