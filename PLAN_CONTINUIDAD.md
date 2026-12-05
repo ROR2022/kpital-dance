@@ -28,8 +28,32 @@ sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 **Deploy ya en producción:** `https://kpital-dance.vercel.app` (repo, Vercel, variables de
 entorno y Supabase Auth configurados; ver detalle en Fase 7 más abajo).
 
-**Hecho hoy, además de las 7 fases (ambos en producción, build limpio, smoke test de rutas
-hecho con curl):**
+## Cierre de sesión (2026-12-05)
+
+**Bug corregido: "Olvidé mi contraseña" fallaba con "enlace inválido o expiró"** (commit
+`f8a942b`, pusheado a `main`, Vercel desplegará solo): diagnosticado con `query_logs` de Auth en
+producción — el primer clic sí verificaba el token (`login`, 303), pero clics/pre-visitas
+posteriores (una desde una IP de infraestructura de Google, típica de escáneres de seguridad de
+Gmail/Outlook) fallaban con `"One-time token not found"`. Causa: `app/auth/confirm/route.ts`
+verificaba el token (`verifyOtp`) directo en el **GET**, así que cualquier pre-visita automática
+del enlace por un escáner de correo quemaba el token de un solo uso antes de que la persona
+real le diera clic. **Fix:** se reemplazó el route handler por una página intermedia
+(`app/auth/confirm/page.tsx`, "Confirma tu acceso" con un botón) + Server Action
+(`app/auth/confirm/actions.ts#confirmRecoveryLink`) que solo verifica el token cuando el usuario
+hace clic real — el GET ya no consume nada. Patrón recomendado por Supabase para evitar que
+escáneres de correo invaliden enlaces de un solo uso.
+
+**UI: mostrar/ocultar contraseña** (mismo commit): nuevo `components/ui/password-input.tsx`
+(ícono de lucide-react) aplicado en `/login` y `/actualizar-password`.
+
+**Pendiente para la próxima sesión:**
+- [ ] Verificar en producción (tras el deploy de Vercel) que el flujo completo de "Olvidé mi
+      contraseña" funciona de punta a punta con el nuevo paso de confirmación.
+- Siguen pendientes los puntos de la sesión anterior (plantilla de correo sin marca, precios de
+  paquetes, leaked password protection, dominio propio).
+
+**Hecho el 2026-12-04, además de las 7 fases (ambos en producción, build limpio, smoke test de
+rutas hecho con curl):**
 1. **Gestión de usuarios desde `/admin/usuarios`** (commit `a0e71e5`): alta de cuentas de
    cualquier rol (admin/instructor/cliente), cambio de rol, reset de contraseña y revocar
    acceso, con candados de autoprotección y de "último admin". Detalle completo más abajo.
