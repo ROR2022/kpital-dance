@@ -23,6 +23,34 @@ sin Cloudinary, sin git, sin auth, sin portal, sin admin.
 | 6 — Área de instructor | ✅ Completa | `12c40ea` |
 | 7 — Endurecimiento y despliegue | ✅ Completa | `3fd4db8` |
 
+## Cierre de sesión (2026-12-04) — para retomar sin perder contexto
+
+**Deploy ya en producción:** `https://kpital-dance.vercel.app` (repo, Vercel, variables de
+entorno y Supabase Auth configurados; ver detalle en Fase 7 más abajo).
+
+**Hecho hoy, además de las 7 fases (ambos en producción, build limpio, smoke test de rutas
+hecho con curl):**
+1. **Gestión de usuarios desde `/admin/usuarios`** (commit `a0e71e5`): alta de cuentas de
+   cualquier rol (admin/instructor/cliente), cambio de rol, reset de contraseña y revocar
+   acceso, con candados de autoprotección y de "último admin". Detalle completo más abajo.
+2. **Contraseña temporal manual opcional + "Olvidé mi contraseña"** (commit `ac9a86f`): el
+   admin puede dictar la contraseña en vez de que se autogenere (en los 4 puntos de alta/
+   reseteo); nuevo flujo self-service en `/recuperar-password` → `/auth/confirm` →
+   `/actualizar-password` para los 3 roles. Detalle completo más abajo.
+
+**Pendiente para la próxima sesión (nada bloqueante, el código ya está en `main` y deployado):**
+- [ ] Probar en producción con un correo real: crear un admin/instructor/cliente desde
+      `/admin/usuarios`, cambiar roles en ambos sentidos, resetear password dictando una propia,
+      y sobre todo **el flujo de "Olvidé mi contraseña" de punta a punta** (que llegue el correo,
+      el enlace funcione y redirija según el rol). Esto no se pudo probar en esta sesión por no
+      tener un correo real a mano.
+- [ ] Revisar/personalizar la plantilla de correo de recuperación en Supabase Auth (hoy usa el
+      default de Supabase, sin marca de K'PITAL Dance).
+- [ ] Pendientes de negocio ya anotados en Fase 7: revisar precios/"incluye" de paquetes,
+      activar "leaked password protection" (requiere plan Pro), comprar dominio propio.
+- [ ] Nada de lo anterior tiene código a medias ni commits sin pushear: `git log` y Vercel están
+      al día con lo descrito aquí.
+
 **Verificación de la Fase 4:** prueba E2E en navegador (32/32): alta de cliente + evento con
 paquete, 3 ensayos, completar 1 (progreso 1/3), pago de $10,000 (saldo $22,000), música, video,
 contrato PDF en Storage, ajustes y borrado en cascada. RLS probado con la sesión del cliente: solo
