@@ -349,6 +349,79 @@ en el historial para eliminar el drift, sin volver a ejecutar el SQL (ya estaba 
 
 ---
 
+## Cierre de sesión (2026-12-07)
+
+**PWA: frescura de contenido al abrir/reanudar la app** (commits `90aefd0`, `6e580be`,
+`1255dbf`, `f19aa77`, `3fd15e2`, `75abcce`), en respuesta a que en iPhone el usuario reportó que
+la app ya instalada no mostraba los últimos cambios:
+
+- `components/pwa/sw-register.tsx`: revisa actualización del Service Worker al reanudar
+  (`focus`/`pageshow`/`visibilitychange`, más fiables que solo `visibilitychange` en iOS
+  standalone) y cada 30 min; si un SW nuevo toma control (`controllerchange`), recarga una sola
+  vez (guard anti-loop).
+- **Causa raíz identificada para iOS:** al dejar la PWA en segundo plano (sin cerrarla) y
+  reabrirla, Safari standalone **no vuelve a navegar/hacer fetch** de la página — solo reanuda el
+  JS suspendido. Por eso un simple `registration.update()` no bastaba.
+- **Mecanismo robusto añadido: build-id real en vez de heurísticas a ciegas.**
+  `next.config.mjs` hornea `NEXT_PUBLIC_BUILD_ID` (`VERCEL_GIT_COMMIT_SHA`) en cada deploy;
+  `/api/version` (siempre `no-store`) expone el build-id real del servidor; nuevo
+  `components/pwa/version-watcher.tsx` lo compara contra el del bundle cargado al reanudar, cada
+  5 min, y lo propaga entre pestañas vía `BroadcastChannel`. En páginas públicas recarga en
+  silencio; en páginas con sesión/formularios (`lib/pwa/session-paths.ts`, misma lista que
+  `public/sw.js`) solo avisa con un banner discreto "Actualizar", para no perder una
+  inscripción/cotización a medio llenar. Esto reemplazó el reload "a ciegas" tras 5 min en
+  background que se había probado primero.
+- `components/pwa/pull-to-refresh.tsx`: como en modo standalone no existe el gesto nativo de
+  "jalar para actualizar" (ni en iOS ni en Android instalado), se recreó manualmente —
+  arrastrar desde el tope de la página con indicador visual, suelta pasado ~70px → reload real.
+  Solo activo en páginas públicas (mismo criterio de `isSessionPath`), por la misma razón de no
+  arriesgar datos de formularios.
+
+**Auth: link "Volver al inicio"** (commit `f19aa77`): nuevo `components/auth/back-home-link.tsx`
+montado en `/login`, `/registro`, `/recuperar-password`, `/actualizar-password` y
+`/cuenta-pendiente` — antes el usuario quedaba "atrapado" si se arrepentía de iniciar
+sesión/registrarse.
+
+**Fix: "Compartir" no incluía la imagen del QR** (commit `75abcce`): el botón nativo
+"Compartir…" solo mandaba `{title, text, url}`, nunca la imagen — quien recibía el share no veía
+el QR. Se restauró `public/qr-kpital-dance.png` (el QR original subido por el usuario,
+recuperado del historial de git) en vez de generarlo en `<canvas>`, y ahora `handleNativeShare`
+hace `fetch` del PNG, lo convierte a `File` y usa `navigator.canShare({ files })` (Web Share API
+nivel 2) para adjuntarlo de verdad en la hoja nativa; con fallback a solo texto/link si el
+navegador no soporta compartir archivos. Se quitó la dependencia `qrcode`/`@types/qrcode`, ya no
+se usa. **Nota:** si se compra un dominio propio, hay que regenerar este PNG apuntando al nuevo
+dominio (el QR estático ya no se actualiza solo, a diferencia de la versión dinámica anterior).
+
+**Validación:** `pnpm build` limpio tras cada feature; `/api/version` verificado en producción
+devolviendo el SHA real del commit desplegado; `public/qr-kpital-dance.png` verificado accesible
+(200) en producción.
+
+**Analizado y propuesto, queda para la siguiente etapa: login/registro con Google (OAuth).**
+- El trigger `handle_new_user()` ya dispara para cualquier alta en `auth.users` sin importar el
+  proveedor, así que un alta por Google quedaría igual que una por correo: `role='client'`,
+  `status='pendiente'`, esperando activación de un admin — no requiere cambios de base de datos.
+- **Requiere configuración externa primero (no es código):** crear credenciales OAuth en Google
+  Cloud Console (redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`) y activarlas
+  en Supabase Dashboard → Authentication → Providers → Google, más agregar
+  `https://kpital-dance.vercel.app/auth/callback` a los Redirect URLs permitidos.
+- **Código propuesto (sin implementar aún):** `app/auth/callback/route.ts` (exchange del `code`
+  por sesión + redirección según `role`/`status`, igual que hace hoy `/login`) y
+  `components/auth/google-button.tsx` ("Continuar con Google") montado en `/login` y `/registro`.
+- Pendiente de decidir: si Supabase debe vincular automáticamente una cuenta de Google con una
+  cuenta existente del mismo correo (ajuste del dashboard) o tratarlas por separado.
+
+**Pendiente para la próxima sesión:**
+- Retomar Google OAuth: en cuanto @ROR2022 tenga las credenciales de Google Cloud + Supabase
+  Dashboard configuradas, implementar `app/auth/callback/route.ts` + `GoogleButton` y probar E2E.
+- Fase 6 de `PLAN_PWA.md`: verificación real en dispositivo Android/iPhone (instalación, modo
+  standalone, offline, pull-to-refresh).
+- Prueba E2E con correo real del flujo de auto-registro completo (`/registro` → confirmar correo
+  → `/cuenta-pendiente` → admin activa → acceso concedido) — solo simulado por SQL hasta ahora.
+- Fase 7 sin cerrar: precios/"incluye" de paquetes, leaked password protection (plan Pro),
+  dominio propio (y regenerar el QR estático cuando eso pase).
+
+---
+
 ## Fase 0 — Saneamiento del scaffold actual
 
 **Objetivo:** cerrar las desviaciones detectadas y dejar el repo en condiciones de crecer
