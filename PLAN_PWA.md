@@ -27,6 +27,14 @@ Android/desktop, y aviso de instrucciones en iOS (Safari no dispara `beforeinsta
 | 4 | Banner de instrucciones para iPhone (Safari) | ✅ Completa |
 | 5 | Integración y limpieza | ✅ Completa |
 | 6 | Verificación E2E | ⬜ Pendiente (requiere dispositivos reales) |
+| 7 | Auto-actualización al abrir la app | ✅ Completa |
+
+**Nota de implementación (2026-12-07) — Fase 7, auto-actualización:** `SwRegister` ahora llama
+`registration.update()` justo tras registrar el SW (cada apertura de la app), al volver la
+pestaña a estar visible, y cada 30 min para sesiones largas. Si un SW nuevo toma control
+(`controllerchange`), la página se recarga automáticamente una sola vez (guard contra loops).
+Esto cierra la brecha de que el navegador solo revisa el SW ~cada 24h por defecto, asegurando
+que el usuario siempre vea el último deploy sin tener que cerrar/reabrir manualmente la app.
 
 **Nota de implementación (2026-12-07):** en vez de editar los 4 headers por rol
 (`site-header.tsx`, y los layouts de `/admin`, `/portal`, `/instructor`), `InstallButton` e
