@@ -1,9 +1,10 @@
 'use client'
 
-import { Menu, UserRound, X } from 'lucide-react'
+import { Menu, Share2, UserRound, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
+import { ShareMenu } from '@/components/layout/share-menu'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { navLinks } from '@/lib/mock-data'
 import { cn } from '@/lib/utils'
@@ -48,6 +49,14 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ShareMenu
+            trigger={
+              <Button variant="ghost" size="icon" aria-label="Compartir K’PITAL Dance">
+                <Share2 aria-hidden="true" />
+              </Button>
+            }
+          />
+
           {/* Acceso único para clientes, instructores y admin: /login redirige según el rol. */}
           <Link
             href="/login"
@@ -90,6 +99,19 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
+            <li>
+              <ShareMenu
+                trigger={
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 border-b border-border/60 py-3 text-sm text-foreground"
+                  >
+                    <Share2 aria-hidden="true" className="size-4" />
+                    Compartir
+                  </button>
+                }
+              />
+            </li>
             <li>
               <Link
                 href="/login"
