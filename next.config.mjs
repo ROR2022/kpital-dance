@@ -17,7 +17,18 @@ const nextConfig = {
   },
   poweredByHeader: false,
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    return [
+      // El Service Worker nunca debe quedar cacheado por el navegador/CDN: si lo estuviera,
+      // una actualización del SW podría tardar mucho en llegar a los dispositivos instalados.
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+      { source: '/:path*', headers: securityHeaders },
+    ]
   },
 }
 

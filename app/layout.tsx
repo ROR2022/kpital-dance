@@ -1,6 +1,9 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Inter, Playfair_Display } from 'next/font/google'
+import { InstallButton } from '@/components/pwa/install-button'
+import { IosInstallHint } from '@/components/pwa/ios-install-hint'
+import { SwRegister } from '@/components/pwa/sw-register'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
@@ -49,6 +52,9 @@ export default function RootLayout({
           Saltar al contenido
         </a>
         {children}
+        <SwRegister />
+        <InstallButton />
+        <IosInstallHint />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
