@@ -16,6 +16,12 @@ const nextConfig = {
     unoptimized: true,
   },
   poweredByHeader: false,
+  env: {
+    // Identificador único de este deploy: Vercel expone el SHA del commit en build time. Se usa
+    // tanto en el cliente (comparar contra /api/version) como en el propio endpoint del server,
+    // para detectar cuándo hay una versión más nueva sin depender de caché del navegador/SW.
+    NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now()),
+  },
   async headers() {
     return [
       // El Service Worker nunca debe quedar cacheado por el navegador/CDN: si lo estuviera,

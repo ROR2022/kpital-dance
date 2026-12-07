@@ -4,6 +4,7 @@ import { Inter, Playfair_Display } from 'next/font/google'
 import { InstallButton } from '@/components/pwa/install-button'
 import { IosInstallHint } from '@/components/pwa/ios-install-hint'
 import { SwRegister } from '@/components/pwa/sw-register'
+import { VersionWatcher } from '@/components/pwa/version-watcher'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
@@ -53,6 +54,7 @@ export default function RootLayout({
         </a>
         {children}
         <SwRegister />
+        <VersionWatcher />
         <InstallButton />
         <IosInstallHint />
         {process.env.NODE_ENV === 'production' && <Analytics />}
