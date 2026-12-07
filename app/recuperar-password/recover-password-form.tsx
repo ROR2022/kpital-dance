@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
+import { BackHomeLink } from '@/components/auth/back-home-link'
 import { FieldError } from '@/components/forms/field-error'
 import { Monogram } from '@/components/layout/brand-mark'
 import { Button } from '@/components/ui/button'
@@ -51,7 +52,8 @@ export function RecoverPasswordForm({ siteUrl, initialError }: { siteUrl: string
   }
 
   return (
-    <main id="main" className="grid min-h-screen place-items-center bg-background px-4 py-16">
+    <main id="main" className="relative grid min-h-screen place-items-center bg-background px-4 py-16">
+      <BackHomeLink />
       <div className="w-full max-w-sm space-y-8">
         <div className="flex flex-col items-center gap-4 text-center">
           <Monogram size="lg" preload />
