@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, Playfair_Display } from 'next/font/google'
 import { InstallButton } from '@/components/pwa/install-button'
 import { IosInstallHint } from '@/components/pwa/ios-install-hint'
+import { PullToRefresh } from '@/components/pwa/pull-to-refresh'
 import { SwRegister } from '@/components/pwa/sw-register'
 import { VersionWatcher } from '@/components/pwa/version-watcher'
 import './globals.css'
@@ -55,6 +56,7 @@ export default function RootLayout({
         {children}
         <SwRegister />
         <VersionWatcher />
+        <PullToRefresh />
         <InstallButton />
         <IosInstallHint />
         {process.env.NODE_ENV === 'production' && <Analytics />}
